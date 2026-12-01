@@ -73,6 +73,8 @@ Supporting types have their own paths:
 
 `@antelopejs/interface-database/staged-query` is the build-only entry point for tools that construct and inspect query stages without the AntelopeJS runtime. Its schema does not register with a provider. Loaded on their own, its queries expose `build()` and no execution methods. The runtime entry point adds execution to the same staged classes. If a build-only consumer must stay isolated from execution, keep it apart from code that imports the runtime entry point.
 
+A recorded `update` stage states how it was given: `options.by` is `"function"` when the update is a function of the row and `"document"` when it is a document, so a document shaped like a function stage stays a document. `UpdatesByFunction(stage)` checks it and narrows `args[0]` to `Func`; in the `false` branch `args[0]` is a `WriteDocument`. `UpdatesByFunction` and `Func` are exported from `@antelopejs/interface-database/staged-query`.
+
 ## Documentation structure
 
 - [Query types](./1.query_types/1.index.md) is the reference for each query type:

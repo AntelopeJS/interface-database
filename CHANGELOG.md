@@ -59,7 +59,7 @@
 
 ### Upgrade notes
 
-- **An update records how it was given.** `update` now records `options.by`: `UpdatesByFunction` when the update is a function of the row, otherwise a document. A database module must branch on it: a document shaped like a func stage is written as a document, and a function of the row is evaluated. The conformance suite in `dist/tests` covers both. Modules that honour it: `@antelopejs/mongodb` 1.8.14, `@antelopejs/postgres` 0.4.5, `@antelopejs/mysql` 0.2.9, `@antelopejs/rethinkdb` 1.10.8.
+- **An update records how it was given.** `update` now records `options.by`: `"function"` when the update is a function of the row, `"document"` otherwise. The `UpdatesByFunction` guard, exported from `@antelopejs/interface-database/staged-query` with the `Func` type, checks `options.by` and narrows `args[0]` to `Func`. A database module must branch on it: a document shaped like a func stage is written as a document, and a function of the row is evaluated. The conformance suite in `dist/tests` covers both. Modules that honour it: `@antelopejs/mongodb` 1.8.14, `@antelopejs/postgres` 0.4.5, `@antelopejs/mysql` 0.2.9, `@antelopejs/rethinkdb` 1.10.8.
 
 ### ❤️ Contributors
 

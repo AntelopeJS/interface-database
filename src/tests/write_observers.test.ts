@@ -45,7 +45,7 @@ async function Insert(note: Note) {
   return key;
 }
 
-describe("Write observers", () => {
+function ObserveWrites() {
   before(async () => {
     await schema.createInstance("default").run();
     WriteObservers.register(Record);
@@ -60,13 +60,30 @@ describe("Write observers", () => {
     WriteObservers.unregister(Record);
     await schema.destroyInstance("default").run();
   });
+}
 
-  it("sees an insert once, with every key the driver returned and the fields of every document", async () => {
+describe("Write observers on a write", () => {
+  ObserveWrites();
+
+  it("sees an insert once, with every key the driver returned and the fields of every document that hold a value", async () => {
     const keys = await notes
-      .insert([{ body: "first" }, { body: "second", tag: "draft" }])
+      .insert([
+        { body: "first", revision: undefined },
+        { body: "second", tag: "draft" },
+      ])
       .run();
 
     expect(events).to.deep.equal([Written("insert", keys, ["body", "tag"])]);
+  });
+
+  it("sees an insert with a conflict option as an upsert, since it may overwrite a row", async () => {
+    const key = await Insert({ _id: randomUUID(), body: "before" });
+
+    await notes
+      .insert({ _id: key, body: "after" }, { conflict: "update" })
+      .run();
+
+    expect(events).to.deep.equal([Written("upsert", [key], ["_id", "body"])]);
   });
 
   it("sees an update by document on one key with that key and the fields it sets", async () => {
@@ -86,6 +103,33 @@ describe("Write observers", () => {
       .run();
 
     expect(events).to.deep.equal([Written("update", [key], ["body"])]);
+  });
+
+  it("sees an update by function that returns a computed value without fields", async () => {
+    const key = await Insert({ body: "draft" });
+
+    await notes
+      .get(key)
+      .update((note) => note.merge({ tag: "final" }))
+      .run();
+
+    expect(events).to.deep.equal([Written("update", [key], undefined)]);
+  });
+
+  it("sees an update of a getAll() selection without ids, since only the database knows which keys matched", async () => {
+    const key = await Insert({ body: "one" });
+
+    await notes.getAll([key]).update({ tag: "final" }).run();
+
+    expect(events).to.deep.equal([Written("update", undefined, ["tag"])]);
+  });
+
+  it("sees a delete of the whole table without ids", async () => {
+    await Insert({ body: "one" });
+
+    await notes.delete().run();
+
+    expect(events).to.deep.equal([Written("delete", undefined, [])]);
   });
 
   it("sees an update of a filtered selection without ids, since the query names no row", async () => {
@@ -134,6 +178,25 @@ describe("Write observers", () => {
     ]);
   });
 
+  it("sees an applied atomic delete as a delete of its key", async () => {
+    const key = await Insert({ _id: randomUUID(), revision: "r1" });
+
+    const outcome = await notes
+      .atomicMutation(key, {
+        type: "delete",
+        revisionField: "revision",
+        expectedRevision: "r1",
+      })
+      .run();
+
+    expect(outcome).to.equal("applied");
+    expect(events).to.deep.equal([Written("delete", [key], [])]);
+  });
+});
+
+describe("Write observers on no write", () => {
+  ObserveWrites();
+
   it("is not called for an atomic mutation that was not applied", async () => {
     const key = await Insert({ _id: randomUUID(), revision: "r1" });
 
@@ -149,7 +212,17 @@ describe("Write observers", () => {
     expect(events).to.deep.equal([]);
   });
 
+  it("is not called for a read", async () => {
+    const key = await Insert({ body: "kept" });
+
+    await notes.get(key).run();
+    await notes.count().run();
+
+    expect(events).to.deep.equal([]);
+  });
+
   it("is not called for a write that wrote no row", async () => {
+    await notes.get(randomUUID()).update({ body: "none" }).run();
     await notes.get(randomUUID()).delete().run();
 
     expect(events).to.deep.equal([]);

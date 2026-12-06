@@ -144,8 +144,17 @@ declare module "./staged-query/query" {
   interface Query<T> extends QueryExecution<T> {}
 }
 
-/** A kind of write. An atomic mutation is the update or the delete it applies. */
-export type WriteOperation = "insert" | "update" | "replace" | "delete";
+/**
+ * A kind of write. An insert with a `conflict` option is an `"upsert"`: each
+ * row it names may be created or overwritten. An atomic mutation is the update
+ * or the delete it applies.
+ */
+export type WriteOperation =
+  | "insert"
+  | "upsert"
+  | "update"
+  | "replace"
+  | "delete";
 
 /** One write a query ran, as a write observer sees it. */
 export interface WriteEvent {
@@ -157,26 +166,29 @@ export interface WriteEvent {
   table: string;
   operation: WriteOperation;
   /**
-   * Primary keys of the written rows: the keys an insert returned, or the key
-   * of a `get()` or an atomic mutation. `undefined` when the query names no
-   * row, such as a write on `filter()`, `getAll()` or the whole table.
+   * Primary keys of the written rows: the keys an insert returned, or the
+   * literal key of a `get()` or an atomic mutation. `undefined` when the query
+   * names no row, such as a write on `filter()`, `getAll()`, the whole table or
+   * a `get()` of a computed key.
    */
-  ids: string[] | undefined;
+  ids: readonly string[] | undefined;
   /**
-   * Top-level fields the write sets: those of the inserted documents, of the
-   * update document or replacement, of the object an updater returns, or of an
-   * atomic patch with its revision field. `undefined` when an updater returns a
-   * computed value. Empty for a delete.
+   * Top-level fields the write sets to a value: those of the inserted
+   * documents, of the update document or replacement, of the object an updater
+   * returns, or of an atomic patch with its revision field. `undefined` when an
+   * updater returns a computed value. Empty for a delete.
    */
-  fields: string[] | undefined;
+  fields: readonly string[] | undefined;
 }
 
 /**
  * Observers of every write a query runs: insert, update, replace, delete and
  * applied atomic mutation. Each observer runs once per write, after the
  * database accepted it and before `run()` resolves, in the context of the
- * module that registered it. A write that rejects, or that the database
- * reports wrote no row, reaches no observer. A throwing observer is reported
+ * module that registered it. A write that rejects, that the database reports
+ * wrote no row, or an atomic mutation whose outcome is not `"applied"`, even
+ * `"unknown"`, reaches no observer. A write run through `cursor()` reaches no
+ * observer either. A throwing observer is reported
  * and leaves the write's result unchanged. An asynchronous observer handles
  * its own rejections.
  */
@@ -220,6 +232,10 @@ function isFieldRecord(value: QueryValue): value is QueryRecord {
   );
 }
 
+function fieldsOf(record: QueryRecord): string[] {
+  return Object.keys(record).filter((field) => record[field] !== undefined);
+}
+
 function keyOf(selection: QueryStage[]): string[] | undefined {
   const [only, ...rest] = selection;
   if (rest.length > 0 || !IsQueryStage(only, "get")) {
@@ -237,10 +253,14 @@ function planWrite(
   switch (terminal.stage) {
     case "insert": {
       const documents = [terminal.args[0]].flat();
-      const fields = documents.flatMap((document) => Object.keys(document));
+      const fields = documents.flatMap(fieldsOf);
       return {
         reports: "keys",
-        event: { ...target, operation: "insert", fields: [...new Set(fields)] },
+        event: {
+          ...target,
+          operation: terminal.options?.conflict ? "upsert" : "insert",
+          fields: [...new Set(fields)],
+        },
       };
     }
     case "update": {
@@ -253,7 +273,7 @@ function planWrite(
           ...target,
           operation: "update",
           ids: keyOf(selection),
-          fields: isFieldRecord(body) ? Object.keys(body) : undefined,
+          fields: isFieldRecord(body) ? fieldsOf(body) : undefined,
         },
       };
     }
@@ -264,7 +284,7 @@ function planWrite(
           ...target,
           operation: "replace",
           ids: keyOf(selection),
-          fields: Object.keys(terminal.args[0]),
+          fields: fieldsOf(terminal.args[0]),
         },
       };
     case "delete":

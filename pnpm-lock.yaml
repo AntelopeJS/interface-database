@@ -22,7 +22,7 @@ importers:
         version: 1.8.15(socks@2.8.7)
       '@antelopejs/tooling-configs':
         specifier: ~0.10.18
-        version: 0.10.21(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2008))
+        version: 0.10.22(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2008))
       '@types/chai':
         specifier: ^5.0.0
         version: 5.2.3
@@ -104,8 +104,8 @@ packages:
   '@antelopejs/mongodb@1.8.15':
     resolution: {integrity: sha512-0k9LiAmjz/hVMbtO3AyGNXmKKNB71nNr5lVjvgQA4637myyqR+FaQKDNWoIA0tLrM/ouWgk/a07fkI0a7D+UUg==}
 
-  '@antelopejs/tooling-configs@0.10.21':
-    resolution: {integrity: sha512-FqMbEuOpXwUto8pPhTIF7mdfH31fqJfPPCaosmV1pbrod6CowijRBFqDTnkkGfnecToqb/zj7zyOx1i4v7Q9/A==}
+  '@antelopejs/tooling-configs@0.10.22':
+    resolution: {integrity: sha512-R/xe4KmBsi9MYiL7OOFPUdfcfSokEscKl7YOZ0rPW4lEnLSxC85KC0wATEsdKMorVtcwEoe7lqOUnq0jUF/MWA==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1610,8 +1610,8 @@ packages:
   flat-cache@6.1.23:
     resolution: {integrity: sha512-f++BY9pTk+983xK1FLzlLpmM0i0z+jHmx3QESGkURMXujQZz1k5wzwX6hjnQ8goaD0B+sYnDK1yZ6MTyZfUaqA==}
 
-  flatted@3.5.1:
-    resolution: {integrity: sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==}
+  flatted@3.6.1:
+    resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
@@ -2419,8 +2419,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  serialize-javascript@7.1.4:
-    resolution: {integrity: sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw==}
+  serialize-javascript@7.1.5:
+    resolution: {integrity: sha512-8YxzXvpSvNitephSjF3hUd6xaNJJx8IPXFldxorGn38OqGkRzzSjtzoa2R5BD54jZrZ7kIb3df+oeOzWXEQ+bw==}
     engines: {node: '>=20.0.0'}
 
   shebang-command@2.0.0:
@@ -2753,7 +2753,7 @@ snapshots:
       - snappy
       - socks
 
-  '@antelopejs/tooling-configs@0.10.21(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2008))':
+  '@antelopejs/tooling-configs@0.10.22(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2008))':
     dependencies:
       '@oxlint/plugins': 1.96.0
       dts-bundle-generator: 10.0.0
@@ -3980,10 +3980,10 @@ snapshots:
   flat-cache@6.1.23:
     dependencies:
       cacheable: 2.5.0
-      flatted: 3.5.1
+      flatted: 3.6.1
       hookified: 1.15.1
 
-  flatted@3.5.1: {}
+  flatted@3.6.1: {}
 
   follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:
@@ -4363,7 +4363,7 @@ snapshots:
       minimatch: 10.2.6
       ms: 2.1.3
       picocolors: 1.1.1
-      serialize-javascript: 7.1.4
+      serialize-javascript: 7.1.5
       strip-json-comments: 5.1.0
       supports-color: 8.1.1
       workerpool: 10.0.3
@@ -4850,7 +4850,7 @@ snapshots:
 
   semver@7.8.6: {}
 
-  serialize-javascript@7.1.4:
+  serialize-javascript@7.1.5:
     optional: true
 
   shebang-command@2.0.0:

@@ -2,7 +2,13 @@ export * from "./atomic";
 export { IsStagedObject } from "./common";
 export { Datum, IsDatum } from "./datum";
 export * from "./errors";
-export { IsQuery, Query } from "./query";
+export {
+  IsQuery,
+  Query,
+  WriteObservers,
+  type WriteEvent,
+  type WriteOperation,
+} from "./query";
 export {
   CROSS_INSTANCE,
   InstanceId,

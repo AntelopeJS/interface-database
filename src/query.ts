@@ -1,7 +1,16 @@
-import { InterfaceFunction } from "@antelopejs/interface-core";
+import { EventProxy, InterfaceFunction } from "@antelopejs/interface-core";
 
-import { StagedObject } from "./staged-query/common";
+import {
+  IsQueryStage,
+  IsStagedObject,
+  StagedObject,
+  UpdatesByFunction,
+  type QueryRecord,
+  type QueryStage,
+  type QueryValue,
+} from "./staged-query/common";
 import { Query as StagedQuery, type QueryYield } from "./staged-query/query";
+import type { InstanceId } from "./staged-query/schema";
 
 /** @internal */
 export const RunQuery =
@@ -135,8 +144,227 @@ declare module "./staged-query/query" {
   interface Query<T> extends QueryExecution<T> {}
 }
 
+/**
+ * A kind of write. An insert with a `conflict` option is an `"upsert"`: each
+ * row it names may be created or overwritten. An atomic mutation is the update
+ * or the delete it applies.
+ */
+export type WriteOperation =
+  | "insert"
+  | "upsert"
+  | "update"
+  | "replace"
+  | "delete";
+
+/** One write a query ran, as a write observer sees it. */
+export interface WriteEvent {
+  /** ID of the schema written to. */
+  schema: string;
+  /** ID of the instance written to, as the query names it. */
+  instance: InstanceId | undefined;
+  /** Name of the table written to. */
+  table: string;
+  operation: WriteOperation;
+  /**
+   * Primary keys of the written rows: the keys an insert returned, or the
+   * literal key of a `get()` or an atomic mutation. `undefined` when the query
+   * names no row, such as a write on `filter()`, `getAll()`, the whole table or
+   * a `get()` of a computed key.
+   */
+  ids: readonly string[] | undefined;
+  /**
+   * Top-level fields the write sets to a value: those of the inserted
+   * documents, of the update document or replacement, of the object an updater
+   * returns, or of an atomic patch with its revision field. `undefined` when an
+   * updater returns a computed value. Empty for a delete.
+   */
+  fields: readonly string[] | undefined;
+}
+
+/**
+ * Observers of every write a query runs: insert, update, replace, delete and
+ * applied atomic mutation. Each observer runs once per write, after the
+ * database accepted it and before `run()` resolves, in the context of the
+ * module that registered it. A write that rejects, that the database reports
+ * wrote no row, or an atomic mutation whose outcome is not `"applied"`, even
+ * `"unknown"`, reaches no observer. A write run through `cursor()` reaches no
+ * observer either. A throwing observer is reported
+ * and leaves the write's result unchanged. An asynchronous observer handles
+ * its own rejections.
+ */
+export const WriteObservers = new EventProxy<(event: WriteEvent) => void>(
+  "interface-database/WriteObservers",
+);
+
+/** A driver result that can report a write: inserted keys, a row count or an applied atomic mutation. */
+type WriteResult = string[] | number | "applied";
+
+/**
+ * A write read from a query's stages before it runs, since a driver may add
+ * fields to the documents it writes. `reports` names what in the driver result
+ * shows that it wrote: the inserted keys, a row count, or an atomic outcome.
+ */
+type PlannedWrite =
+  | { reports: "keys"; event: Omit<WriteEvent, "ids"> }
+  | { reports: "rows" | "outcome"; event: WriteEvent };
+
+type Target = Pick<WriteEvent, "schema" | "instance" | "table">;
+
+function isKey(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+function isWriteResult<V>(value: V): value is V & WriteResult {
+  return (
+    (Array.isArray(value) && value.every(isKey)) ||
+    typeof value === "number" ||
+    value === "applied"
+  );
+}
+
+function isFieldRecord(value: QueryValue): value is QueryRecord {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Date) &&
+    !IsStagedObject(value)
+  );
+}
+
+function fieldsOf(record: QueryRecord): string[] {
+  return Object.keys(record).filter((field) => record[field] !== undefined);
+}
+
+function keyOf(selection: QueryStage[]): string[] | undefined {
+  const [only, ...rest] = selection;
+  if (rest.length > 0 || !IsQueryStage(only, "get")) {
+    return undefined;
+  }
+  const [key] = only.args;
+  return IsStagedObject(key) ? undefined : [key];
+}
+
+function planWrite(
+  target: Target,
+  terminal: QueryStage,
+  selection: QueryStage[],
+): PlannedWrite | undefined {
+  switch (terminal.stage) {
+    case "insert": {
+      const documents = [terminal.args[0]].flat();
+      const fields = documents.flatMap(fieldsOf);
+      return {
+        reports: "keys",
+        event: {
+          ...target,
+          operation: terminal.options?.conflict ? "upsert" : "insert",
+          fields: [...new Set(fields)],
+        },
+      };
+    }
+    case "update": {
+      const body = UpdatesByFunction(terminal)
+        ? terminal.args[0].args[1]
+        : terminal.args[0];
+      return {
+        reports: "rows",
+        event: {
+          ...target,
+          operation: "update",
+          ids: keyOf(selection),
+          fields: isFieldRecord(body) ? fieldsOf(body) : undefined,
+        },
+      };
+    }
+    case "replace":
+      return {
+        reports: "rows",
+        event: {
+          ...target,
+          operation: "replace",
+          ids: keyOf(selection),
+          fields: fieldsOf(terminal.args[0]),
+        },
+      };
+    case "delete":
+      return {
+        reports: "rows",
+        event: {
+          ...target,
+          operation: "delete",
+          ids: keyOf(selection),
+          fields: [],
+        },
+      };
+    case "atomicMutation": {
+      const [key, request] = terminal.args;
+      return {
+        reports: "outcome",
+        event:
+          request.type === "update"
+            ? {
+                ...target,
+                operation: "update",
+                ids: [key],
+                fields: [...Object.keys(request.patch), request.revisionField],
+              }
+            : { ...target, operation: "delete", ids: [key], fields: [] },
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
+function planWriteOf(stages: QueryStage[]): PlannedWrite | undefined {
+  const [schema, instance, table, ...selection] = stages;
+  const terminal = selection.pop();
+  if (
+    !IsQueryStage(schema, "schema") ||
+    !IsQueryStage(instance, "instance") ||
+    !IsQueryStage(table, "table") ||
+    terminal === undefined
+  ) {
+    return undefined;
+  }
+  const target: Target = {
+    schema: schema.options.id,
+    instance: instance.options.id,
+    table: table.options.id,
+  };
+  return planWrite(target, terminal, selection);
+}
+
+function writtenEvent(
+  planned: PlannedWrite,
+  result: WriteResult,
+): WriteEvent | undefined {
+  switch (planned.reports) {
+    case "keys":
+      return Array.isArray(result) && result.length > 0
+        ? { ...planned.event, ids: [...result] }
+        : undefined;
+    case "rows":
+      return result === 0 ? undefined : planned.event;
+    case "outcome":
+      return result === "applied" ? planned.event : undefined;
+  }
+}
+
 function run<T>(this: StagedQuery<T>): Promise<T> {
-  return RunQuery(this.build());
+  const stages = this.build();
+  const planned = planWriteOf(stages);
+  return RunQuery(stages).then((result: T) => {
+    const event =
+      planned && isWriteResult(result)
+        ? writtenEvent(planned, result)
+        : undefined;
+    if (event) {
+      WriteObservers.emit(event);
+    }
+    return result;
+  });
 }
 
 function cursor<T>(

@@ -188,9 +188,9 @@ export interface WriteEvent {
  * module that registered it. A write that rejects, that the database reports
  * wrote no row, or an atomic mutation whose outcome is not `"applied"`, even
  * `"unknown"`, reaches no observer. A write run through `cursor()` reaches no
- * observer either. A throwing observer is reported
- * and leaves the write's result unchanged. An asynchronous observer handles
- * its own rejections.
+ * observer either. A throwing observer never changes the write's result, and
+ * its error is dropped: an observer catches and handles its own errors,
+ * and an asynchronous observer its own rejections.
  */
 export const WriteObservers = new EventProxy<(event: WriteEvent) => void>(
   "interface-database/WriteObservers",

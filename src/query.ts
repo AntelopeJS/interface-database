@@ -3,11 +3,13 @@ import { EventProxy, InterfaceFunction } from "@antelopejs/interface-core";
 import {
   IsQueryStage,
   IsStagedObject,
+  QueryStage,
   StagedObject,
   UpdatesByFunction,
   type QueryRecord,
-  type QueryStage,
   type QueryValue,
+  type WriteDocument,
+  type WriteValue,
 } from "./staged-query/common";
 import { Query as StagedQuery, type QueryYield } from "./staged-query/query";
 import type { InstanceId } from "./staged-query/schema";
@@ -179,6 +181,14 @@ export interface WriteEvent {
    * updater returns a computed value. Empty for a delete.
    */
   fields: readonly string[] | undefined;
+  /**
+   * The rows `ids` named, read just before the write, as stored. A row that did
+   * not exist is left out. Present only for a table opted in with
+   * `readRowsBeforeWrites` and a write that names its rows by literal key, and
+   * absent when that read failed or returned a row that is not a
+   * `WriteDocument`.
+   */
+  before?: readonly Readonly<WriteDocument>[];
 }
 
 /**
@@ -195,6 +205,48 @@ export interface WriteEvent {
 export const WriteObservers = new EventProxy<(event: WriteEvent) => void>(
   "interface-database/WriteObservers",
 );
+
+const tablesReadBeforeWrites = new Map<string, number>();
+
+function tableKey(schema: string, table: string): string {
+  return JSON.stringify([schema, table]);
+}
+
+/**
+ * Opts the table `table` of the schema `schema` in to `WriteEvent.before`: a
+ * write on it that names its rows by literal key, an update, replace or delete
+ * on `get()` of a key or an atomic mutation, first reads those rows and hands
+ * them to the write observers. `schema` is the schema ID and `table` the table
+ * name, as in `WriteEvent`.
+ *
+ * Registrations count: the table stays opted in until every caller has
+ * withdrawn its own. The returned function withdraws one registration, and
+ * calling it again does nothing.
+ *
+ * The read is not atomic with the write: another write may land in between.
+ * It costs one extra read per keyed write on the table. An insert, an upsert
+ * and a write on `filter()` or `getAll()` get no `before` and no extra read.
+ */
+export function readRowsBeforeWrites(
+  schema: string,
+  table: string,
+): () => void {
+  const key = tableKey(schema, table);
+  tablesReadBeforeWrites.set(key, (tablesReadBeforeWrites.get(key) ?? 0) + 1);
+  let withdrawn = false;
+  return () => {
+    if (withdrawn) {
+      return;
+    }
+    withdrawn = true;
+    const remaining = (tablesReadBeforeWrites.get(key) ?? 1) - 1;
+    if (remaining > 0) {
+      tablesReadBeforeWrites.set(key, remaining);
+    } else {
+      tablesReadBeforeWrites.delete(key);
+    }
+  };
+}
 
 /** A driver result that can report a write: inserted keys, a row count or an applied atomic mutation. */
 type WriteResult = string[] | number | "applied";
@@ -352,14 +404,83 @@ function writtenEvent(
   }
 }
 
+function isWriteValue(value: unknown): value is WriteValue {
+  if (Array.isArray(value)) {
+    return value.every(isWriteValue);
+  }
+  switch (typeof value) {
+    case "string":
+    case "number":
+    case "boolean":
+    case "undefined":
+      return true;
+    case "object":
+      return value === null || value instanceof Date || isWriteDocument(value);
+    default:
+      return false;
+  }
+}
+
+function isWriteDocument(value: unknown): value is WriteDocument {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Date) &&
+    Object.values(value).every(isWriteValue)
+  );
+}
+
+async function readRows(
+  stages: QueryStage[],
+  ids: readonly string[],
+): Promise<WriteEvent["before"]> {
+  try {
+    const rows: unknown[] = await Promise.all(
+      ids.map((id) =>
+        RunQuery([...stages.slice(0, 3), QueryStage("get", undefined, id)]),
+      ),
+    );
+    const stored = rows.filter((row) => row !== null);
+    return stored.every(isWriteDocument) ? stored : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function readBefore(
+  stages: QueryStage[],
+  planned: PlannedWrite | undefined,
+): Promise<WriteEvent["before"]> | undefined {
+  if (!planned || planned.reports === "keys") {
+    return undefined;
+  }
+  const { schema, table, ids } = planned.event;
+  return ids && tablesReadBeforeWrites.has(tableKey(schema, table))
+    ? readRows(stages, ids)
+    : undefined;
+}
+
 function run<T>(this: StagedQuery<T>): Promise<T> {
   const stages = this.build();
   const planned = planWriteOf(stages);
+  const reading = readBefore(stages, planned);
+  return reading
+    ? reading.then((before) => write<T>(stages, planned, before))
+    : write<T>(stages, planned, undefined);
+}
+
+function write<T>(
+  stages: QueryStage[],
+  planned: PlannedWrite | undefined,
+  before: WriteEvent["before"],
+): Promise<T> {
   return RunQuery(stages).then((result: T) => {
-    const event =
+    const written =
       planned && isWriteResult(result)
         ? writtenEvent(planned, result)
         : undefined;
+    const event = written && before ? { ...written, before } : written;
     if (event) {
       WriteObservers.emit(event);
     }

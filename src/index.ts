@@ -5,6 +5,7 @@ export * from "./errors";
 export {
   IsQuery,
   Query,
+  readRowsBeforeWrites,
   WriteObservers,
   type WriteEvent,
   type WriteOperation,

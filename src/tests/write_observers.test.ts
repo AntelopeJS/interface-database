@@ -1,6 +1,11 @@
 import { expect } from "chai";
 import { randomUUID } from "node:crypto";
-import { Schema, WriteObservers, type WriteEvent } from "..";
+import {
+  readRowsBeforeWrites,
+  Schema,
+  WriteObservers,
+  type WriteEvent,
+} from "..";
 import { rejectionOf } from "./helpers/rejection";
 
 interface Note {
@@ -234,5 +239,189 @@ describe("Write observers on no write", () => {
     await rejectionOf(notes.insert({ _id: key }).run(), Error);
 
     expect(events).to.deep.equal([]);
+  });
+});
+
+const beforeSchemaId = "test-write-observers-before";
+const beforeSchema = new Schema<{ notes: Note; memos: Note }>(beforeSchemaId, {
+  notes: { fields: { body: "string", tag: "string" }, indexes: {} },
+  memos: { fields: { body: "string", tag: "string" }, indexes: {} },
+});
+const registered = beforeSchema.instance("default").table("notes");
+const memos = beforeSchema.instance("default").table("memos");
+
+const beforeEvents: WriteEvent[] = [];
+
+function RecordBefore(event: WriteEvent) {
+  if (event.schema === beforeSchemaId) {
+    beforeEvents.push(event);
+  }
+}
+
+async function InsertInto(table: typeof registered, note: Note) {
+  const [key] = await table.insert(note).run();
+  beforeEvents.length = 0;
+  return key;
+}
+
+function ObserveBefore() {
+  before(async () => {
+    await beforeSchema.createInstance("default").run();
+    WriteObservers.register(RecordBefore);
+  });
+
+  beforeEach(async () => {
+    await registered.delete().run();
+    await memos.delete().run();
+    beforeEvents.length = 0;
+  });
+
+  after(async () => {
+    WriteObservers.unregister(RecordBefore);
+    await beforeSchema.destroyInstance("default").run();
+  });
+}
+
+describe("Write observers on a table that opted in to the rows before a write", () => {
+  let withdraw: () => void;
+  ObserveBefore();
+
+  before(() => {
+    withdraw = readRowsBeforeWrites(beforeSchemaId, "notes");
+  });
+
+  after(() => {
+    withdraw();
+  });
+
+  it("sees the stored row an update by document on one key changed", async () => {
+    const key = await InsertInto(registered, { body: "old", tag: "draft" });
+    const stored = await registered.get(key).run();
+
+    await registered.get(key).update({ body: "new" }).run();
+
+    expect(beforeEvents).to.have.length(1);
+    expect(beforeEvents[0].before).to.deep.equal([stored]);
+    expect(beforeEvents[0].before?.[0]).to.include({ body: "old" });
+  });
+
+  it("sees the stored row a replace on one key overwrote", async () => {
+    const key = await InsertInto(registered, { body: "old", tag: "draft" });
+    const stored = await registered.get(key).run();
+
+    await registered.get(key).replace({ _id: key, body: "new" }).run();
+
+    expect(beforeEvents[0].before).to.deep.equal([stored]);
+  });
+
+  it("sees the stored row a delete on one key removed", async () => {
+    const key = await InsertInto(registered, { body: "gone", tag: "draft" });
+    const stored = await registered.get(key).run();
+
+    await registered.get(key).delete().run();
+
+    expect(beforeEvents[0].before).to.deep.equal([stored]);
+  });
+
+  it("sees the stored row an applied atomic update changed", async () => {
+    const key = await InsertInto(registered, {
+      _id: randomUUID(),
+      body: "old",
+      revision: "r1",
+    });
+    const stored = await registered.get(key).run();
+
+    const outcome = await registered
+      .atomicMutation(key, {
+        type: "update",
+        revisionField: "revision",
+        expectedRevision: "r1",
+        nextRevision: "r2",
+        patch: { body: "new" },
+      })
+      .run();
+
+    expect(outcome).to.equal("applied");
+    expect(beforeEvents[0].before).to.deep.equal([stored]);
+  });
+
+  it("sees the stored row an applied atomic delete removed", async () => {
+    const key = await InsertInto(registered, {
+      _id: randomUUID(),
+      body: "gone",
+      revision: "r1",
+    });
+    const stored = await registered.get(key).run();
+
+    const outcome = await registered
+      .atomicMutation(key, {
+        type: "delete",
+        revisionField: "revision",
+        expectedRevision: "r1",
+      })
+      .run();
+
+    expect(outcome).to.equal("applied");
+    expect(beforeEvents[0].before).to.deep.equal([stored]);
+  });
+
+  it("sees no before key for an insert, an upsert, or a write on filter() or getAll()", async () => {
+    const key = randomUUID();
+    await registered.insert({ _id: key, body: "one", tag: "draft" }).run();
+    await registered
+      .insert({ _id: key, body: "two" }, { conflict: "update" })
+      .run();
+    await registered
+      .filter((note) => note.key("tag").eq("draft"))
+      .update({ tag: "final" })
+      .run();
+    await registered.getAll([key]).update({ tag: "last" }).run();
+
+    expect(beforeEvents.map((event) => event.operation)).to.deep.equal([
+      "insert",
+      "upsert",
+      "update",
+      "update",
+    ]);
+    for (const event of beforeEvents) {
+      expect(event).to.not.have.property("before");
+    }
+  });
+
+  it("sees no before key for a write on another table of the schema", async () => {
+    const key = await InsertInto(memos, { body: "old" });
+
+    await memos.get(key).update({ body: "new" }).run();
+
+    expect(beforeEvents).to.have.length(1);
+    expect(beforeEvents[0]).to.not.have.property("before");
+  });
+});
+
+describe("Write observers on a table opted in more than once", () => {
+  ObserveBefore();
+
+  async function UpdateMemo() {
+    const key = await InsertInto(memos, { body: "old" });
+    await memos.get(key).update({ body: "new" }).run();
+    return beforeEvents[0];
+  }
+
+  it("keeps the rows before a write until every registration is withdrawn, and a withdrawal counts once", async () => {
+    const withdrawFirst = readRowsBeforeWrites(beforeSchemaId, "memos");
+    const withdrawSecond = readRowsBeforeWrites(beforeSchemaId, "memos");
+    try {
+      withdrawFirst();
+      expect((await UpdateMemo()).before).to.have.length(1);
+
+      withdrawFirst();
+      expect((await UpdateMemo()).before).to.have.length(1);
+
+      withdrawSecond();
+      expect(await UpdateMemo()).to.not.have.property("before");
+    } finally {
+      withdrawFirst();
+      withdrawSecond();
+    }
   });
 });

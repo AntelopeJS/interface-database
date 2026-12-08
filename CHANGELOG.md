@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.4.6
+
+[compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.5...v0.4.6)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#148](https://github.com/AntelopeJS/interface-database/pull/148))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#150](https://github.com/AntelopeJS/interface-database/pull/150))
+
+### 📖 Documentation
+
+- **staged-query:** Document update by function or document and its guard ([#141](https://github.com/AntelopeJS/interface-database/pull/141))
+
+### 📦 Build
+
+- **ci:** Sync tooling-configs 0.10.12 ([#130](https://github.com/AntelopeJS/interface-database/pull/130))
+- **deps:** Move tooling-configs to 0.10.14 ([#133](https://github.com/AntelopeJS/interface-database/pull/133))
+- **deps:** Move tooling-configs to 0.10.15 ([#134](https://github.com/AntelopeJS/interface-database/pull/134))
+- **deps:** Move tooling-configs to 0.10.18 and core to 1.25 ([#138](https://github.com/AntelopeJS/interface-database/pull/138))
+
+### 🏡 Chore
+
+- **deps:** Update dependency eslint-plugin-perfectionist to v5.14.0 ([#127](https://github.com/AntelopeJS/interface-database/pull/127))
+- **deps:** Update antelopejs packages ([#131](https://github.com/AntelopeJS/interface-database/pull/131))
+- **deps:** Update non-major dependencies ([#132](https://github.com/AntelopeJS/interface-database/pull/132))
+- **deps:** Update dependency @antelopejs/core to v1.24.12 ([#135](https://github.com/AntelopeJS/interface-database/pull/135))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.16 ([#120](https://github.com/AntelopeJS/interface-database/pull/120))
+- **deps:** Update dependency @types/node to ^22.20.7 ([#137](https://github.com/AntelopeJS/interface-database/pull/137))
+- **deps:** Update dependency @types/chai to v5 ([#139](https://github.com/AntelopeJS/interface-database/pull/139))
+- **deps:** Update dependency chai to v6 ([#140](https://github.com/AntelopeJS/interface-database/pull/140))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#136](https://github.com/AntelopeJS/interface-database/pull/136))
+- **deps:** Update dependency @antelopejs/core to v1.25.2 ([#142](https://github.com/AntelopeJS/interface-database/pull/142))
+- **deps:** Update dependency @antelopejs/core to v1.25.3 ([#143](https://github.com/AntelopeJS/interface-database/pull/143))
+- **deps:** Update antelopejs tooling configs ([#144](https://github.com/AntelopeJS/interface-database/pull/144))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.22 ([#145](https://github.com/AntelopeJS/interface-database/pull/145))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.5
 
 [compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.4...v0.4.5)

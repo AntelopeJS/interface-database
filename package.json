@@ -125,7 +125,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/mongodb": "~1.8.14",
+    "@antelopejs/mongodb": "~1.9.0",
     "@antelopejs/tooling-configs": "~0.10.18",
     "@types/chai": "^5.0.0",
     "@types/mocha": "^10.0.10",

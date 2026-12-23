@@ -231,6 +231,10 @@ export class Stream<T> extends Query<T[]> {
   /**
    * Sort the stream using the given index and direction
    *
+   * On a table, rows with the same sorted value come in `_id` order, so the
+   * pages of one sort return each row once. A descending sort can list them by
+   * ascending or descending `_id`, depending on the database module
+   *
    * @param index Name of an index of the table, or else a field. A dotted name
    * is a nested path
    * @param direction Sort direction

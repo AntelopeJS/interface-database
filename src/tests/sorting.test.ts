@@ -13,6 +13,22 @@ const testData = getUniqueUsers();
 
 let insertedKeys: string[] = [];
 
+type Ranked = { _id: string; rank: number };
+const Ranked = { fields: { rank: "number" }, indexes: {} };
+const tiedSchema = new Schema<{ tied: Ranked }>("test-sorting-ties", {
+  tied: Ranked,
+});
+const tied = tiedSchema.instance("default").table("tied");
+
+/** Out of `_id` order, so that the stored order cannot pass for it */
+const rankedRows: Ranked[] = [7, 2, 11, 4, 9, 0, 5, 10, 1, 8, 3, 6].map(
+  (position) => ({
+    _id: `row-${String(position).padStart(2, "0")}`,
+    rank: position % 2,
+  }),
+);
+const PAGE_SIZE = 4;
+
 describe("Sorting Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -34,6 +50,20 @@ describe("Sorting Operations", () => {
   it("Sort by Date Descending", SortByDateDescending);
   it("Sort by Multiple Fields", SortByMultipleFields);
   it("Cleanup", CleanupTest);
+});
+
+describe("Sorting rows that share the sorted value", () => {
+  before(async () => {
+    await tiedSchema.createInstance("default").run();
+    await tied.insert(rankedRows).run();
+  });
+
+  after(async () => {
+    await tiedSchema.destroyInstance("default").run();
+  });
+
+  it("pages an ascending sort in _id order", PageTiesAscending);
+  it("pages a descending sort in _id order", PageTiesDescending);
 });
 
 async function InsertTestData() {
@@ -188,6 +218,41 @@ async function SortByMultipleFields() {
     expect(doc.name).to.equal(expectedOrder[index].name);
     expect(doc.age).to.equal(expectedOrder[index].age);
   });
+}
+
+async function pageThroughRanks(direction: "asc" | "desc") {
+  const ids: string[] = [];
+  for (let offset = 0; offset < rankedRows.length; offset += PAGE_SIZE) {
+    const page = await tied
+      .orderBy("rank", direction)
+      .slice(offset, PAGE_SIZE)
+      .run();
+    ids.push(...page.map((row) => row._id));
+  }
+  return ids;
+}
+
+function idsOfRank(rank: number): string[] {
+  return rankedRows
+    .filter((row) => row.rank === rank)
+    .map((row) => row._id)
+    .sort();
+}
+
+async function PageTiesAscending() {
+  const ids = await pageThroughRanks("asc");
+
+  expect(ids).to.deep.equal([...idsOfRank(0), ...idsOfRank(1)]);
+}
+
+/** A database module can list tied rows by ascending or descending `_id` */
+async function PageTiesDescending() {
+  const ids = await pageThroughRanks("desc");
+
+  expect([
+    [...idsOfRank(1), ...idsOfRank(0)],
+    [...idsOfRank(1).reverse(), ...idsOfRank(0).reverse()],
+  ]).to.deep.include(ids);
 }
 
 async function CleanupTest() {

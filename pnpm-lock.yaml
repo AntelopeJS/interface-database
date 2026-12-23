@@ -18,8 +18,8 @@ importers:
         specifier: ~0.5.1
         version: 0.5.5
       '@antelopejs/mongodb':
-        specifier: ~1.9.0
-        version: 1.9.2(socks@2.8.7)
+        specifier: ~1.9.3
+        version: 1.9.3(socks@2.8.7)
       '@antelopejs/tooling-configs':
         specifier: ~0.11.0
         version: 0.11.13(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2008))
@@ -101,8 +101,8 @@ packages:
   '@antelopejs/interface-mongodb@0.0.9':
     resolution: {integrity: sha512-jbf0JcVmnXI3ZACtcPXa4gvheQ5QwE7EobXKoPyO96ZUdlhtC6w0Mw87e15n0beZaSdluNPW8K63Btiyqcr9Fw==}
 
-  '@antelopejs/mongodb@1.9.2':
-    resolution: {integrity: sha512-5/46qD9wY96rLfeP9KpLILW9NDDbGiPKqSiAbfgu5xy/YY0xXhT8oMaCBLtqm5i4HvAmjnQj6ztfk4Rg2WeCbw==}
+  '@antelopejs/mongodb@1.9.3':
+    resolution: {integrity: sha512-EaYhsCPjUlVlKTXdqKvHJvZNurugBMnAkA+zn5DvkgC53wel5guje9NOAsNHBaXdmMIxIQUTK614GstwtCeumg==}
     engines: {node: '>=20.19.0'}
 
   '@antelopejs/tooling-configs@0.11.13':
@@ -2744,7 +2744,7 @@ snapshots:
       - socks
     optional: true
 
-  '@antelopejs/mongodb@1.9.2(socks@2.8.7)':
+  '@antelopejs/mongodb@1.9.3(socks@2.8.7)':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-database': 'link:'

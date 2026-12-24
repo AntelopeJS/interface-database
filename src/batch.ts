@@ -1,5 +1,6 @@
 import { EmitWrite, IsWriteResult, PlanWriteOf, Query } from "./query";
 import { IsQueryStage, QueryStage } from "./staged-query/common";
+import { isKindHolder, MarkKind } from "./staged-query/kind";
 import { SchemaInstance } from "./staged-query/schema";
 
 declare module "./staged-query/stages" {
@@ -23,7 +24,8 @@ declare module "./staged-query/schema" {
      * `run()` runs them in order in one transaction and resolves to their
      * results, in the same order. A query reads what the ones before it wrote.
      * When one fails, `run()` rejects with its error and nothing is stored. An
-     * atomic mutation that is not `"applied"` counts as a failure.
+     * atomic mutation that is not `"applied"` fails the batch with a
+     * {@link BatchNotAppliedError}.
      *
      * Every query is built before the first one runs, so a write cannot use
      * what an earlier query of the batch read.
@@ -57,6 +59,41 @@ export class Batch<Results extends readonly unknown[]> extends Query<Results> {
   public override cursor(): never {
     throw new TypeError("A batch cannot be executed as a cursor");
   }
+}
+
+const NOT_APPLIED_KIND = Symbol.for(
+  "@antelopejs/interface-database/BatchNotAppliedError@1",
+);
+
+/**
+ * Thrown by a database module when an atomic mutation of a batch is not
+ * `"applied"`: its record is missing or changed since it was read. Nothing of
+ * the batch is stored.
+ */
+export class BatchNotAppliedError extends Error {
+  /** @param position Position of the atomic mutation in the batch, from 1 */
+  public constructor(public readonly position: number) {
+    super(
+      `Query ${position} of the batch is an atomic mutation that did not apply, so nothing of the batch is stored`,
+    );
+    this.name = "BatchNotAppliedError";
+  }
+}
+
+MarkKind(BatchNotAppliedError.prototype, NOT_APPLIED_KIND);
+
+/**
+ * Whether a value is a {@link BatchNotAppliedError}, thrown by any instance of
+ * this interface. Unlike `instanceof`, it also recognises the error of a
+ * database module bound to another copy of this interface.
+ *
+ * @param value Value to test
+ * @returns True if the value is such an error
+ */
+export function IsBatchNotAppliedError(
+  value: unknown,
+): value is BatchNotAppliedError {
+  return isKindHolder(value) && value[NOT_APPLIED_KIND] === true;
 }
 
 /**

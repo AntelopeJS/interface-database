@@ -54,6 +54,7 @@ export interface QueryStageMap {
   createInstance: Recorded<{ id?: string }, []>;
   destroyInstance: Recorded<{ id?: string }, []>;
   listInstances: Recorded<NoOptions, []>;
+  waitForIndexes: Recorded<NoOptions, []>;
   table: Recorded<{ id: string }, []>;
 
   arg: Recorded<NoOptions, [id: number]>;

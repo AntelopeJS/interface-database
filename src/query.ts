@@ -371,7 +371,7 @@ function planWrite(
 }
 
 /**
- * The write a query's stages end in, or `undefined` for a query that writes nothing.
+ * The write that a query of one table ends in, or `undefined` for any other query.
  * @internal
  */
 export function PlanWriteOf(stages: QueryStage[]): PlannedWrite | undefined {

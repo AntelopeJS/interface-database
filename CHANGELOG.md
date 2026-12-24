@@ -4,6 +4,11 @@
 
 [compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.6...v0.4.7)
 
+### Upgrade notes
+
+- `schema.waitForIndexes().run()` waits until the indexes of a schema are built, and `schema.instance(id).waitForIndexes().run()` waits for those of one instance ([#167](https://github.com/AntelopeJS/interface-database/pull/167)). `@antelopejs/postgres` 0.4.14 and `@antelopejs/mongodb` 1.9.5 answer it. Earlier versions of both reject it, and so do `@antelopejs/mysql` 0.2.14 and `@antelopejs/rethinkdb` 1.10.13. If your module can run without the indexes, catch the rejection and log it.
+- Database modules must implement the `waitForIndexes` stage: resolve once every declared index is built, and reject when a build fails or stops. Existing queries keep their behavior.
+
 ### 🚀 Enhancements
 
 - **schema:** Add waitForIndexes to await the index builds of a schema ([#167](https://github.com/AntelopeJS/interface-database/pull/167))

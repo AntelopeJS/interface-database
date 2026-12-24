@@ -186,7 +186,7 @@ export interface WriteEvent {
    * not exist is left out. Present only for a table opted in with
    * `readRowsBeforeWrites` and a write that names its rows by literal key, and
    * absent when that read failed or returned a row that is not a
-   * `WriteDocument`.
+   * `WriteDocument`, or when the write ran in a batch.
    */
   before?: readonly Readonly<WriteDocument>[];
 }
@@ -266,7 +266,8 @@ function isKey(value: unknown): value is string {
   return typeof value === "string";
 }
 
-function isWriteResult<V>(value: V): value is V & WriteResult {
+/** @internal */
+export function IsWriteResult<V>(value: V): value is V & WriteResult {
   return (
     (Array.isArray(value) && value.every(isKey)) ||
     typeof value === "number" ||
@@ -369,7 +370,11 @@ function planWrite(
   }
 }
 
-function planWriteOf(stages: QueryStage[]): PlannedWrite | undefined {
+/**
+ * The write a query's stages end in, or `undefined` for a query that writes nothing.
+ * @internal
+ */
+export function PlanWriteOf(stages: QueryStage[]): PlannedWrite | undefined {
   const [schema, instance, table, ...selection] = stages;
   const terminal = selection.pop();
   if (
@@ -463,7 +468,7 @@ function readBefore(
 
 function run<T>(this: StagedQuery<T>): Promise<T> {
   const stages = this.build();
-  const planned = planWriteOf(stages);
+  const planned = PlanWriteOf(stages);
   const reading = readBefore(stages, planned);
   return reading
     ? reading.then((before) => write<T>(stages, planned, before))
@@ -476,16 +481,26 @@ function write<T>(
   before: WriteEvent["before"],
 ): Promise<T> {
   return RunQuery(stages).then((result: T) => {
-    const written =
-      planned && isWriteResult(result)
-        ? writtenEvent(planned, result)
-        : undefined;
-    const event = written && before ? { ...written, before } : written;
-    if (event) {
-      WriteObservers.emit(event);
+    if (planned && IsWriteResult(result)) {
+      EmitWrite(planned, result, before);
     }
     return result;
   });
+}
+
+/**
+ * Tells the write observers of a planned write, when `result` shows that it wrote.
+ * @internal
+ */
+export function EmitWrite(
+  planned: PlannedWrite,
+  result: WriteResult,
+  before?: WriteEvent["before"],
+): void {
+  const event = writtenEvent(planned, result);
+  if (event) {
+    WriteObservers.emit(before ? { ...event, before } : event);
+  }
 }
 
 function cursor<T>(

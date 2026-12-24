@@ -1,4 +1,5 @@
 import type { OperandValue, QueryValue, StagedObject } from "./common";
+import type { Datum } from "./datum";
 import type { ValueProxy } from "./valueproxy";
 
 /** A proxy of `T`, or a plain `T`. */
@@ -30,10 +31,16 @@ export type AddOperand<T> = T extends Date | number
       : never;
 
 /**
- * An operand of the same type as a value proxy of `T`: a proxy of `T`, or a
- * plain `T` that a stage can record, as {@link OperandValue} describes it.
+ * An operand of the same type as a value proxy of `T`: a proxy of `T`, a plain
+ * `T` that a stage can record, as {@link OperandValue} describes it, or a datum
+ * of `T`, such as an aggregate of a group's rows. An aggregate of an optional
+ * field is a `Datum<number>`, so a datum of a non-null `T` is an operand too.
  */
-export type QueryOperand<T> = ValueProxy<T> | OperandValue<T>;
+export type QueryOperand<T> =
+  | Datum<T>
+  | Datum<NonNullable<T>>
+  | ValueProxy<T>
+  | OperandValue<T>;
 
 /**
  * An operand whose type is inferred from the argument: a proxy of `T`, or a

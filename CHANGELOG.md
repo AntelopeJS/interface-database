@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.4.7
+
+[compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.6...v0.4.7)
+
+### 🚀 Enhancements
+
+- **schema:** Add waitForIndexes to await the index builds of a schema ([#167](https://github.com/AntelopeJS/interface-database/pull/167))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#151](https://github.com/AntelopeJS/interface-database/pull/151))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.11.0 ([#152](https://github.com/AntelopeJS/interface-database/pull/152))
+- **deps:** Update dependency @antelopejs/core to v1.25.5 ([#153](https://github.com/AntelopeJS/interface-database/pull/153))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.7 ([#156](https://github.com/AntelopeJS/interface-database/pull/156))
+- **deps:** Update antelopejs packages ([#157](https://github.com/AntelopeJS/interface-database/pull/157))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#158](https://github.com/AntelopeJS/interface-database/pull/158))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#160](https://github.com/AntelopeJS/interface-database/pull/160))
+- **deps:** Update antelopejs packages ([#159](https://github.com/AntelopeJS/interface-database/pull/159))
+- **deps:** Update dependency @types/node to ^22.20.8 ([#161](https://github.com/AntelopeJS/interface-database/pull/161))
+- **deps:** Update pnpm to v10.34.10 ([#162](https://github.com/AntelopeJS/interface-database/pull/162))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.13 ([#163](https://github.com/AntelopeJS/interface-database/pull/163))
+- **deps:** Update antelopejs packages ([#164](https://github.com/AntelopeJS/interface-database/pull/164))
+- **deps:** Update antelopejs packages ([#166](https://github.com/AntelopeJS/interface-database/pull/166))
+- **deps:** Keep the 0.4 line free of a Node.js floor ([#170](https://github.com/AntelopeJS/interface-database/pull/170))
+
+### 🤖 CI
+
+- Run the interface-consumers job ([#154](https://github.com/AntelopeJS/interface-database/pull/154))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.6
 
 [compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.5...v0.4.6)

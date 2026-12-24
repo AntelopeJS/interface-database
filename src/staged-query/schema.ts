@@ -189,6 +189,25 @@ export class Schema<
   public listInstances() {
     return this.stage(Query<string[]>, QueryStage("listInstances", undefined));
   }
+
+  /**
+   * Waits for the indexes this schema declares, in all of its instances
+   *
+   * A database module may build indexes in the background, so that queries do
+   * not wait for them. This query resolves once every index of the definition
+   * registered when it runs is built. It starts no build, and no other query
+   * waits because of it.
+   *
+   * It rejects with the module's error when a build fails or stops before its
+   * end. The module may retry the build, so a later run can resolve.
+   *
+   * A module released before this query existed rejects it as a stage it does
+   * not know. That rejection tells nothing about the indexes, which may be
+   * built, missing or under way.
+   */
+  public waitForIndexes() {
+    return this.stage(Query<void>, QueryStage("waitForIndexes"));
+  }
 }
 
 /**
@@ -203,5 +222,17 @@ export class SchemaInstance<T> extends StagedObject {
    */
   public table<TK extends keyof T & string>(id: TK) {
     return this.stage(Table<T[TK]>, QueryStage("table", { id }));
+  }
+
+  /**
+   * Waits for the indexes of this instance
+   *
+   * Where the database module builds the indexes of each instance apart, this
+   * query waits for those of this instance alone. Where instances share their
+   * indexes, and for {@link CROSS_INSTANCE}, it waits for those of the whole
+   * schema. It resolves and rejects as {@link Schema.waitForIndexes} does.
+   */
+  public waitForIndexes() {
+    return this.stage(Query<void>, QueryStage("waitForIndexes"));
   }
 }

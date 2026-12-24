@@ -124,8 +124,8 @@ export interface QueryStageMap {
     [value: StagedObject | number | string | readonly QueryValue[] | null]
   >;
   sub: Recorded<NoOptions, [value: QueryValue]>;
-  mul: Recorded<NoOptions, [value: ValueProxyOrValue<number>]>;
-  div: Recorded<NoOptions, [value: ValueProxyOrValue<number>]>;
+  mul: Recorded<NoOptions, [value: Value<number>]>;
+  div: Recorded<NoOptions, [value: Value<number>]>;
   mod: Recorded<NoOptions, [value: ValueProxyOrValue<number>]>;
   round: Recorded<NoOptions, []>;
   ceil: Recorded<NoOptions, []>;

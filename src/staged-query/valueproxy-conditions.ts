@@ -1,4 +1,4 @@
-import type { OperandValue, QueryValue, StagedObject } from "./common";
+import type { OperandValue, QueryValue, StagedObject, Value } from "./common";
 import type { Datum } from "./datum";
 import type { ValueProxy } from "./valueproxy";
 
@@ -15,7 +15,7 @@ export type IsArray<Left, Right, R> = Right extends (infer A)[]
 
 export type OnlyObject<T> = T extends object ? T : never;
 
-type NullableOperand<V> = V | ValueProxy<V> | ValueProxy<V | null> | null;
+type NullableOperand<V> = Value<V> | ValueProxy<V | null> | null;
 
 /**
  * The operand `add` takes for a receiver: seconds for a date, a number for a

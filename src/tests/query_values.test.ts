@@ -110,24 +110,25 @@ describe("Query values", () => {
     });
   });
 
-  it("Records an aggregate of the rows as the operand of a comparison", () => {
+  it("Records an aggregate of the rows as the operand of a comparison or of arithmetic", () => {
     const age = row.key("age");
     const average = people.avg("age");
-    const comparisons = [
-      age.gt(average),
-      age.ge(average),
-      age.lt(average),
-      age.le(average),
-    ];
-    expect(
-      comparisons.map((comparison) => comparison.build().at(-1)),
-    ).to.deep.equal(
-      ["cmp_gt", "cmp_ge", "cmp_lt", "cmp_le"].map((stage) => ({
+    const recorded = {
+      cmp_gt: age.gt(average),
+      cmp_ge: age.ge(average),
+      cmp_lt: age.lt(average),
+      cmp_le: age.le(average),
+      add: age.add(average),
+      mul: age.mul(average),
+      div: age.div(average),
+    };
+    for (const [stage, proxy] of Object.entries(recorded)) {
+      expect(proxy.build().at(-1)).to.deep.equal({
         stage,
         options: undefined,
         args: [average],
-      })),
-    );
+      });
+    }
   });
 
   it("Refuses a comparison with a datum of another type", () => {

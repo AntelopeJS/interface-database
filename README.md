@@ -85,7 +85,7 @@ Callbacks such as the `filter` above receive a `ValueProxy`, not a document. The
 - [Query types](./docs/1.query_types/1.index.md)
 - [Operations](./docs/2.operations/1.index.md)
 - [Atomic mutations](./docs/2.operations/8.atomic_mutations.md)
-- [Results](./docs/3.results/1.index.md)
+- [Results](./docs/3.results.md)
 
 ## Compatibility
 

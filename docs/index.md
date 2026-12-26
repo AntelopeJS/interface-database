@@ -57,6 +57,7 @@ export async function tryNotes() {
 | How do I read and change records?         | [CRUD operations](./2.operations/4.crud.md)              |
 | How do I join related data?               | [Lookup](./2.operations/7.lookup.md)                     |
 | How do I conditionally change one record? | [Atomic mutations](./2.operations/8.atomic_mutations.md) |
+| How do I change several records together? | [Batches](./2.operations/9.batches.md)                   |
 | What did the provider return?             | [Results](./3.results/1.index.md)                        |
 
 ## Import paths
@@ -66,6 +67,7 @@ Import `Schema`, `Query`, `Table`, `Datum`, `Stream`, and `ValueProxy` from `@an
 Supporting types have their own paths:
 
 - `@antelopejs/interface-database/common` exports `Changes`, `DeepPartial`, `ExtractType`, `OperandValue`, `QueryValue`, `Value`, `WriteDocument`, and `WriteValue`.
+- `@antelopejs/interface-database/batch` adds `batch()` to schema instances.
 - `@antelopejs/interface-database/schema` exports `FieldType`, `TableDefinition`, and `IndexDefinition`.
 - The package root and `@antelopejs/interface-database/atomic` both export the atomic mutation types.
 

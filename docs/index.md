@@ -15,7 +15,7 @@ Start in an AntelopeJS module with a configured database provider. The interface
 1. [Define a schema and create an instance](./2.operations/2.database_management.md). The schema describes tables, and the instance selects where their data lives.
 2. [Open a table](./2.operations/3.table_operations.md) and compose a read with [filtering](./2.operations/6.filtering.md). Building the query does not execute it.
 3. [Execute the query with `run()`](./1.query_types/7.query.md), or consume a cursor for incremental results.
-4. [Inspect write results](./3.results/2.write_results.md) when you add mutations. Inserts return IDs. Updates and deletes return counts.
+4. [Inspect write results](./3.results.md#write-results) when you add mutations. Inserts return IDs. Updates and deletes return counts.
 
 ### Insert and read one record
 
@@ -57,7 +57,7 @@ export async function tryNotes() {
 | How do I read and change records?         | [CRUD operations](./2.operations/4.crud.md)              |
 | How do I join related data?               | [Lookup](./2.operations/7.lookup.md)                     |
 | How do I conditionally change one record? | [Atomic mutations](./2.operations/8.atomic_mutations.md) |
-| What did the provider return?             | [Results](./3.results/1.index.md)                        |
+| What did the provider return?             | [Results](./3.results.md)                                |
 
 ## Import paths
 
@@ -94,12 +94,13 @@ A recorded `update` stage states how it was given: `options.by` is `"function"` 
   - [Filtering and querying](./2.operations/6.filtering.md) filters, compares, and transforms data.
   - [Lookup](./2.operations/7.lookup.md) joins on foreign keys and populates data.
   - [Atomic mutations](./2.operations/8.atomic_mutations.md) covers conditional single-record mutations and their outcomes.
-- [Results](./3.results/1.index.md) describes result types and how to handle them:
-  - [Insert results](./3.results/2.write_results.md) describes what insert operations return.
-  - [Index definitions](./3.results/3.index_changes.md) describes index configuration in schema definitions.
-  - [Table definitions](./3.results/4.table_changes.md) describes table structure and field types.
-  - [Schema and instance management](./3.results/5.database_changes.md) describes the schema lifecycle and instance management.
-  - [Change events](./3.results/6.value_changes.md) describes the structure of a change feed event.
+- [Results](./3.results.md) describes result types and how to handle them:
+  - [Write results](./3.results.md#write-results) describes what insert, update, replace, and delete return.
+  - [Observe writes](./3.results.md#observe-writes) describes the event each write sends to an observer.
+  - [Change events](./3.results.md#change-events) describes the structure of a change feed event.
+  - [Schemas and instances](./3.results.md#schemas-and-instances) describes the schema lifecycle and instance management.
+  - [Table definitions](./3.results.md#table-definitions) describes table structure and field types.
+  - [Index definitions](./3.results.md#index-definitions) describes index configuration in schema definitions.
 
 ## Features
 

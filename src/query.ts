@@ -89,7 +89,7 @@ class IterableCursor implements AsyncGenerator<any, void, unknown> {
   ): Promise<IteratorResult<any, void>> {
     this.release()?.reject(e);
     await CloseCursor(this.reqId);
-    return { done: true, value: undefined };
+    throw e;
   }
 
   [Symbol.asyncIterator](): AsyncGenerator<any, void, unknown> {

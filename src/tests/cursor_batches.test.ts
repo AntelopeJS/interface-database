@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import { Schema } from "..";
 import { CloseCursor, ReadCursor } from "../query";
+import { rejectionOf } from "./helpers/rejection";
 
 const ROW_COUNT = 1000;
 const BATCHES_REQ_ID = Number.MAX_SAFE_INTEGER;
@@ -47,6 +48,10 @@ describe("Cursor batches", function () {
       ReturnDropsBufferedRows,
     );
     it("Yields 1000 rows in order through for await", ForAwaitYieldsEveryRow);
+    it(
+      "Rejects throw() with its error and ends the cursor, unlike a consumer that resolves it as done",
+      ThrowRejectsWithItsError,
+    );
   });
 
   describe("Change feed cursor", () => {
@@ -182,6 +187,16 @@ async function ReturnDropsBufferedRows() {
     await cursor.next(),
     "a consumer that keeps serving buffered rows after return()",
   ).to.deep.equal({ done: true, value: undefined });
+}
+
+async function ThrowRejectsWithItsError() {
+  const cursor = table.orderBy("n").cursor();
+  await cursor.next();
+  const failure = new RangeError("stop reading");
+  expect(await rejectionOf(cursor.throw(failure), RangeError)).to.equal(
+    failure,
+  );
+  expect(await cursor.next()).to.deep.equal({ done: true, value: undefined });
 }
 
 async function ForAwaitYieldsEveryRow() {

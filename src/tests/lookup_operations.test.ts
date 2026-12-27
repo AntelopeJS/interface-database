@@ -21,7 +21,10 @@ const schema = new Schema<{
   [usersTableName]: User;
   [productsTableName]: Product;
 }>("test-lookup-operations", {
-  [ordersTableName]: Order,
+  [ordersTableName]: {
+    ...Order,
+    fields: { ...Order.fields, productIds: "string[]" },
+  },
   [usersTableName]: User,
   [productsTableName]: ProductWithSkuIndex,
 });
@@ -64,6 +67,7 @@ describe("Lookup Operations", () => {
   it("Insert Test Data", InsertTestData);
   it("Lookup Basic", LookupBasic);
   it("Lookup On Get", LookupOnGet);
+  it("Lookup On An Optional List", LookupOnOptionalList);
   it("Lookup With Filter", LookupWithFilter);
   it("Lookup with Subquery Inside Map", LookupWithSubqueryInsideMap);
   it("Chained Lookup", ChainedLookup);
@@ -125,6 +129,26 @@ async function LookupOnGet() {
 
   expect(result?.customerName).to.have.property("name", "Antoine");
   expect(result?.customerName).to.have.property("age", 25);
+}
+
+async function LookupOnOptionalList() {
+  const productIds = insertedKeys.products.slice(0, 2);
+  const [key] = await ordersTable
+    .insert({ ...ordersData[0], productIds })
+    .run();
+
+  const order = await ordersTable
+    .get(key)
+    .lookup(productsTable, "productIds", "_id")
+    .run();
+  const [listed] = await ordersTable
+    .getAll(key)
+    .lookup(productsTable, "productIds", "_id")
+    .run();
+  await ordersTable.get(key).delete().run();
+
+  expect(order.productIds.map(({ _id }) => _id)).to.have.members(productIds);
+  expect(listed.productIds.map(({ _id }) => _id)).to.have.members(productIds);
 }
 
 async function LookupWithFilter() {

@@ -89,7 +89,10 @@ export class Datum<T> extends Query<T> {
     otherKey: FieldPath<U>,
   ) {
     return this.stage(
-      Datum<Omit<T, TK> & Record<TK, T[TK] extends any[] ? U[] : U>>,
+      Datum<
+        Omit<T, TK> &
+          Record<TK, NonNullable<T[TK]> extends readonly any[] ? U[] : U>
+      >,
       QueryStage("lookup", { localKey, otherKey }, other),
     );
   }

@@ -109,14 +109,8 @@ export interface QueryStageMap {
   max: Recorded<FieldOptions, []>;
   distinct: Recorded<FieldOptions, []>;
 
-  and: Recorded<
-    NoOptions,
-    [value: ValueProxyOrValue<boolean | null | undefined>]
-  >;
-  or: Recorded<
-    NoOptions,
-    [value: ValueProxyOrValue<boolean | null | undefined>]
-  >;
+  and: Recorded<NoOptions, [value: StagedObject | boolean | null | undefined]>;
+  or: Recorded<NoOptions, [value: StagedObject | boolean | null | undefined]>;
   not: Recorded<NoOptions, []>;
   eq: Recorded<NoOptions, [value: QueryValue]>;
   ne: Recorded<NoOptions, [value: QueryValue]>;

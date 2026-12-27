@@ -18,7 +18,8 @@ export type IndexValue = SelectionKey | Date | null;
 
 /**
  * A bound `between` compares an index against: one value, or the values of a
- * compound index in its field order.
+ * compound index in its field order. RethinkDB alone ranges over a compound
+ * index; MongoDB, PostgreSQL and MySQL refuse it.
  */
 export type IndexBound = IndexValue | IndexValue[];
 

@@ -30,6 +30,9 @@
       "atomic": [
         "dist/atomic.d.ts"
       ],
+      "batch": [
+        "dist/batch.d.ts"
+      ],
       "common": [
         "dist/common.d.ts"
       ],
@@ -64,6 +67,10 @@
     "./atomic": {
       "types": "./dist/atomic.d.ts",
       "default": "./dist/atomic.js"
+    },
+    "./batch": {
+      "types": "./dist/batch.d.ts",
+      "default": "./dist/batch.js"
     },
     "./common": {
       "types": "./dist/common.d.ts",

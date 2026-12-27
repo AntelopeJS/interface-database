@@ -30,6 +30,7 @@ describe("Aggregation & Projection Operations", () => {
   it("Avg", Avg);
   it("Min", Min);
   it("Max", Max);
+  it("Min And Max Of Dates And Strings", MinMaxOfOtherTypes);
   it("Nth", Nth);
   it("Slice", Slice);
   it("Pluck", Pluck);
@@ -91,6 +92,23 @@ async function Max() {
   expect(result).to.be.a("number");
   const expectedMax = Math.max(...vehicles.map((v) => v.price));
   expect(result).to.equal(expectedMax);
+}
+
+async function MinMaxOfOtherTypes() {
+  const oldest = await table.min("manufactured").run();
+  const last = await table.max("car").run();
+  const [firstMade] = vehicles
+    .map((v) => v.manufactured.getTime())
+    .sort((a, b) => a - b);
+
+  expect(oldest.getTime()).to.equal(firstMade);
+  expect(last.toUpperCase()).to.equal(
+    vehicles
+      .map((v) => v.car)
+      .sort()
+      .at(-1)
+      ?.toUpperCase(),
+  );
 }
 
 async function Nth() {

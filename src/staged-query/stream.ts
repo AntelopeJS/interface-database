@@ -189,7 +189,10 @@ export class Stream<T> extends Query<T[]> {
     otherKey: FieldPath<U>,
   ) {
     return this.stage(
-      Stream<Omit<T, TK> & Record<TK, T[TK] extends any[] ? U[] : U>>,
+      Stream<
+        Omit<T, TK> &
+          Record<TK, NonNullable<T[TK]> extends readonly any[] ? U[] : U>
+      >,
       QueryStage("lookup", { localKey, otherKey }, right),
     );
   }

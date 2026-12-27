@@ -307,8 +307,10 @@ export type ExtractType<T> =
     ? A
     : T extends Query<infer A>
       ? A
-      : T extends Record<PropertyKey, T[keyof T]>
-        ? ExtractTypeObject<T>
+      : T extends DeepPartialLeaf | Function
+        ? T
         : T extends Array<infer A>
           ? Array<ExtractType<A>>
-          : T;
+          : T extends object
+            ? ExtractTypeObject<T>
+            : T;

@@ -89,7 +89,7 @@ class IterableCursor implements AsyncGenerator<any, void, unknown> {
   ): Promise<IteratorResult<any, void>> {
     this.release()?.reject(e);
     await CloseCursor(this.reqId);
-    return { done: true, value: undefined };
+    throw e;
   }
 
   [Symbol.asyncIterator](): AsyncGenerator<any, void, unknown> {
@@ -446,7 +446,7 @@ async function readRows(
         RunQuery([...stages.slice(0, 3), QueryStage("get", undefined, id)]),
       ),
     );
-    const stored = rows.filter((row) => row !== null);
+    const stored = rows.filter((row) => row !== null && row !== undefined);
     return stored.every(isWriteDocument) ? stored : undefined;
   } catch {
     return undefined;

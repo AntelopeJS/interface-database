@@ -156,3 +156,26 @@ describe("Query values", () => {
     expect(takes).to.have.length(3);
   });
 });
+
+describe("Mapped values", () => {
+  it("Types a mapped record as the values its proxies read, declared with an interface or not", () => {
+    interface Summary {
+      label: ValueProxy<string>;
+      bornAt: Date;
+      nested: { ages: readonly ValueProxy<number>[] };
+    }
+    type Read = {
+      label: string;
+      bornAt: Date;
+      nested: { ages: readonly number[] };
+    };
+    const summaries = people.map((person): Summary => ({
+      label: person.key("name"),
+      bornAt: new Date(0),
+      nested: { ages: [person.key("age")] },
+    }));
+    const read: Same<typeof summaries, Stream<Read>> = true;
+    expect(summaries.build().at(-1)?.stage).to.equal("map");
+    expect(read).to.equal(true);
+  });
+});

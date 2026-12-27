@@ -1,6 +1,6 @@
 import { expect } from "chai";
-import { ValueProxy } from "..";
-import type { QueryValue } from "../common";
+import { Stream, ValueProxy, type Datum } from "..";
+import { QueryStage, type QueryValue } from "../common";
 import type { Same } from "./helpers/same-type";
 
 type Person = {
@@ -22,6 +22,7 @@ interface FieldRecord {
 }
 
 const row = ValueProxy.arg<Person>(0);
+const people = new Stream<Person>(QueryStage("arg", undefined, 5));
 
 function lastStageOf(proxy: ValueProxy<object>) {
   return proxy.build().at(-1);
@@ -107,6 +108,40 @@ describe("Query values", () => {
       options: undefined,
       args: [id, undefined],
     });
+  });
+
+  it("Records an aggregate of the rows as the operand of a comparison or of arithmetic", () => {
+    const age = row.key("age");
+    const average = people.avg("age");
+    const recorded = {
+      cmp_gt: age.gt(average),
+      cmp_ge: age.ge(average),
+      cmp_lt: age.lt(average),
+      cmp_le: age.le(average),
+      add: age.add(average),
+      mul: age.mul(average),
+      div: age.div(average),
+    };
+    for (const [stage, proxy] of Object.entries(recorded)) {
+      expect(proxy.build().at(-1)).to.deep.equal({
+        stage,
+        options: undefined,
+        args: [average],
+      });
+    }
+  });
+
+  it("Refuses a comparison with a datum of another type", () => {
+    type GtOf<T> = Parameters<ValueProxy<T>["gt"]>[0];
+    const takes: [
+      Same<[Datum<string>] extends [GtOf<number>] ? true : false, false>,
+      Same<[Datum<number>] extends [GtOf<number>] ? true : false, true>,
+      Same<
+        [Datum<number>] extends [GtOf<number | undefined>] ? true : false,
+        true
+      >,
+    ] = [true, true, true];
+    expect(takes).to.have.length(3);
   });
 
   it("Refuses a plain operand of a type no stage records", () => {

@@ -4,6 +4,7 @@ import {
   type ExtractType,
   type QueryValue,
   type StagedConstructor,
+  type Value,
 } from "./common";
 import { MarkKind } from "./kind";
 import type {
@@ -332,7 +333,7 @@ export class ValueProxy<T> extends StagedObject {
    * @param other Operand B
    * @returns A * B
    */
-  public mul(this: Is<number, T, this>, other: ValueProxyOrValue<number>) {
+  public mul(this: Is<number, T, this>, other: Value<number>) {
     return this.stage(ValueProxy<number>, QueryStage("mul", undefined, other));
   }
 
@@ -342,7 +343,7 @@ export class ValueProxy<T> extends StagedObject {
    * @param other Operand B
    * @returns A / B
    */
-  public div(this: Is<number, T, this>, other: ValueProxyOrValue<number>) {
+  public div(this: Is<number, T, this>, other: Value<number>) {
     return this.stage(ValueProxy<number>, QueryStage("div", undefined, other));
   }
 

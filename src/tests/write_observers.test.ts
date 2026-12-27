@@ -7,6 +7,7 @@ import {
   type WriteEvent,
 } from "..";
 import { rejectionOf } from "./helpers/rejection";
+import { BindStubbedModule } from "./helpers/stubbed-module";
 
 interface Note {
   _id?: string;
@@ -396,6 +397,28 @@ describe("Write observers on a table that opted in to the rows before a write", 
     expect(beforeEvents).to.have.length(1);
     expect(beforeEvents[0]).to.not.have.property("before");
   });
+});
+
+describe("Write observers on a row that did not exist before the write", () => {
+  for (const missing of [null, undefined]) {
+    it(`sees no row before the write when the driver answers ${missing} for it`, async () => {
+      const other = BindStubbedModule((stages) =>
+        Promise.resolve(stages.at(-1)?.stage === "get" ? missing : 1),
+      );
+      const seen: WriteEvent[] = [];
+      other.WriteObservers.register((event) => seen.push(event));
+      other.readRowsBeforeWrites(beforeSchemaId, "notes");
+      const table = new other.Schema<{ notes: Note }>(beforeSchemaId, {
+        notes: { fields: { body: "string" }, indexes: {} },
+      })
+        .instance("default")
+        .table("notes");
+
+      await table.get("late").update({ body: "new" }).run();
+
+      expect(seen.map((event) => event.before)).to.deep.equal([[]]);
+    });
+  }
 });
 
 describe("Write observers on a table opted in more than once", () => {

@@ -295,20 +295,38 @@ export class Stream<T> extends Query<T[]> {
    * Minimum of the values on the given field
    *
    * @param field Field to use
+   * @returns Minimum value, of the field's type
+   */
+  public min<TK extends keyof T & string>(field: TK): Datum<NonNullable<T[TK]>>;
+  /**
+   * Minimum of the values of the stream
+   *
    * @returns Minimum value
    */
-  public min(field?: keyof T & string) {
-    return this.stage(Datum<number>, QueryStage("min", { field }));
+  public min(field?: undefined): Datum<NonNullable<T>>;
+  public min(
+    field?: keyof T & string,
+  ): Datum<NonNullable<T>> | Datum<NonNullable<T[keyof T]>> {
+    return this.stage(Datum<NonNullable<T>>, QueryStage("min", { field }));
   }
 
   /**
    * Maximum of the values on the given field
    *
    * @param field Field to use
+   * @returns Maximum value, of the field's type
+   */
+  public max<TK extends keyof T & string>(field: TK): Datum<NonNullable<T[TK]>>;
+  /**
+   * Maximum of the values of the stream
+   *
    * @returns Maximum value
    */
-  public max(field?: keyof T & string) {
-    return this.stage(Datum<number>, QueryStage("max", { field }));
+  public max(field?: undefined): Datum<NonNullable<T>>;
+  public max(
+    field?: keyof T & string,
+  ): Datum<NonNullable<T>> | Datum<NonNullable<T[keyof T]>> {
+    return this.stage(Datum<NonNullable<T>>, QueryStage("max", { field }));
   }
 
   /**

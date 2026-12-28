@@ -4,6 +4,14 @@
 
 [compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.8...v0.5.0)
 
+### ⚠️ Upgrade notes
+
+- `min(field)` and `max(field)` now return `Datum<NonNullable<T[field]>>`, and `min()` and `max()` without a field return `Datum<NonNullable<T>>`: a date field gives a `Date`, a text field a `string`. Code that passes a generic or non-number field and expects `Datum<number>` no longer compiles. Add `.cast<number>()`, or use the type of the field.
+- `lookup()` on a key typed as an optional, nullable or readonly list now types its result as a list of documents, as the database answers. Code that compiled only because it was typed as one document no longer compiles.
+- The result types of `map`, `merge`, `group`, `do`, the joins and `update` by function now read inside every list and object, so a mapper that returns an `interface`-typed record gives its values, not `ValueProxy`. A type that contains itself through a `readonly` tuple, such as `type Op = string | readonly [string, Op]`, now fails there as too deep, where 0.4.8 compiled.
+- `cursor.throw(e)` now ends the cursor and rejects with `e`. It used to resolve as `{ done: true }`.
+- `instance.batch([...]).run()`, from `@antelopejs/interface-database/batch`, applies several queries of one instance all or none. `@antelopejs/postgres` 0.5.0, `@antelopejs/sql` 0.3.0 and `@antelopejs/mongodb` 1.11.0 do not run it yet: they refuse the batch and store nothing.
+
 ### 🚀 Enhancements
 
 - **batch:** Apply several queries of an instance all or none ([#169](https://github.com/AntelopeJS/interface-database/pull/169))

@@ -37,6 +37,12 @@ jobs:
     permissions:
       contents: read
     uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
+    with:
+      paths: |
+        src
+        :(exclude)src/tests
+        :(exclude)src/antelope.test.ts
+        package.json
   renovate-sync:
     if: >-
       github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository

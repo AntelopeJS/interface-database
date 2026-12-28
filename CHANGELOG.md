@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.5.0
+
+[compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.8...v0.5.0)
+
+### 🚀 Enhancements
+
+- **batch:** Apply several queries of an instance all or none ([#169](https://github.com/AntelopeJS/interface-database/pull/169))
+
+### 🩹 Fixes
+
+- **query:** Reject cursor.throw(), keep empty before rows and correct lookup types ([#176](https://github.com/AntelopeJS/interface-database/pull/176))
+- **types:** Type min() and max() with the type of their field ([#177](https://github.com/AntelopeJS/interface-database/pull/177))
+- **types:** Let ExtractType read a list type that contains itself ([#180](https://github.com/AntelopeJS/interface-database/pull/180))
+
+### 📦 Build
+
+- Compile and typecheck with TypeScript 7 ([#178](https://github.com/AntelopeJS/interface-database/pull/178))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#175](https://github.com/AntelopeJS/interface-database/pull/175))
+
+### ✅ Tests
+
+- Drop tests that cannot fail or repeat another ([#179](https://github.com/AntelopeJS/interface-database/pull/179))
+
+#### ⚠️ Breaking Changes
+
+- **types:** Type min() and max() with the type of their field ([#177](https://github.com/AntelopeJS/interface-database/pull/177))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.4.8
 
 [compare changes](https://github.com/AntelopeJS/interface-database/compare/v0.4.7...v0.4.8)

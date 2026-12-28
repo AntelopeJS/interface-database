@@ -2,7 +2,6 @@ import { expect } from "chai";
 import { Schema, WriteObservers, type WriteEvent } from "..";
 import "../batch";
 import { rejectionOf } from "./helpers/rejection";
-import type { Exact } from "./helpers/same-type";
 
 interface Account {
   _id?: string;
@@ -16,11 +15,6 @@ const definition = {
 const schema = new Schema<{ accounts: Account }>(schemaId, definition);
 const bank = schema.instance("bank");
 const accounts = bank.table("accounts");
-
-const isTypedByQuery: Exact<
-  Awaited<ReturnType<typeof transfer.run>>,
-  [string[], number, Account[]]
-> = true;
 
 const transfer = bank.batch([
   accounts.insert({ balance: 1 }),
@@ -69,10 +63,6 @@ describe("Batch", () => {
       ["taken", 10],
     ]);
     expect(seen).to.deep.equal([]);
-  });
-
-  it("types its result as the results of its queries, in their order", () => {
-    expect(isTypedByQuery).to.equal(true);
   });
 
   it("refuses a query of another instance, another schema or no table as it is built", () => {

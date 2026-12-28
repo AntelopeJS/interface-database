@@ -15,10 +15,10 @@ const conformanceSuites = [
 
 /**
  * No import Knip can follow reaches these files: `datasets/index.ts` is the
- * barrel a suite can pull the whole set from, and `datasets/codec_fields.ts`
- * only has to keep type-checking.
+ * barrel a suite can pull the whole set from, while `datasets/codec_fields.ts`
+ * and `type_checks.ts` only have to keep type-checking.
  */
-const fixtures = ["src/tests/datasets/**/*.ts"];
+const fixtures = ["src/tests/datasets/**/*.ts", "src/tests/type_checks.ts"];
 
 export default antelopeKnipConfig({
   entry: [...conformanceSuites, ...fixtures],

@@ -72,7 +72,6 @@ describe("Lookup Operations", () => {
   it("Lookup with Subquery Inside Map", LookupWithSubqueryInsideMap);
   it("Chained Lookup", ChainedLookup);
   it("Lookup Against A Plucked Stream", LookupAgainstPluckedStream);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -227,16 +226,4 @@ async function LookupAgainstPluckedStream() {
   expect(antoineOrder?.customerName).to.have.property("name", "Antoine");
   expect(antoineOrder?.customerName).to.have.property("age", 25);
   expect(antoineOrder?.customerName).to.not.have.property("email");
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys.orders) {
-    await ordersTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.users) {
-    await usersTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.products) {
-    await productsTable.get(key).delete().run();
-  }
 }

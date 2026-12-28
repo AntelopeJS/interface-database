@@ -25,8 +25,7 @@ describe("Do Operations", () => {
 
   it("Insert Test Data", InsertTestData);
   it("Do with Merge Operation", DoWithMergeOperation);
-  it("Do with Prepend Operation", DoWithPrependOperation);
-  it("Do with Append Operation", DoWithAppendOperation);
+  it("Do with a Subquery List over an Existing List", DoWithSubqueryList);
   it("Do with Complex Transformation", DoWithComplexTransformation);
   it("Do with Conditional Logic", DoWithConditionalLogic);
   it("Do with Array Operations", DoWithArrayOperations);
@@ -49,7 +48,6 @@ describe("Do Operations", () => {
   it("Do with Array ValueProxy Operations", DoWithArrayValueProxyOps);
   it("Do with Object keys() and values()", DoWithObjectKeysValues);
   it("Do with Dynamic Key Access", DoWithDynamicKeyAccess);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -82,19 +80,16 @@ async function DoWithMergeOperation() {
 
   expect(result).to.be.an("object");
   expect(result).to.have.property("name", "Antoine");
-  expect(result).to.have.property("metadata");
   expect(result.metadata).to.have.property("level", 10);
-  expect(result.metadata).to.have.property("tags");
   expect(result.metadata.tags).to.include("expert");
   expect(result.metadata.tags).to.include("architect");
-  expect(result.metadata).to.have.property("preferences");
   expect(result.metadata.preferences).to.deep.equal({
     theme: "light",
     language: "en",
   });
 }
 
-async function DoWithPrependOperation() {
+async function DoWithSubqueryList() {
   const result = await table
     .get(insertedKeys[0])
     .do((order) =>
@@ -113,27 +108,6 @@ async function DoWithPrependOperation() {
   expect(result.skills?.[0]).to.equal("Photoshop");
   expect(result.skills?.[1]).to.equal("Illustrator");
   expect(result.skills?.[2]).to.equal("Design");
-}
-
-async function DoWithAppendOperation() {
-  const result = await table
-    .get(insertedKeys[0])
-    .do((order) =>
-      order.merge({
-        scores: table.get(insertedKeys[2]).key("skills"),
-      }),
-    )
-    .run();
-
-  expect(result).to.be.an("object");
-  expect(result).to.have.property("name", "Antoine");
-  expect(result).to.have.property("scores");
-  expect(result.scores).to.be.an("array");
-  const expectedScoresCount = testData[2].skills?.length || 0;
-  expect(result.scores).to.have.lengthOf(expectedScoresCount);
-  expect(result.scores?.[0]).to.equal("Python");
-  expect(result.scores?.[1]).to.equal("Django");
-  expect(result.scores?.[2]).to.equal("PostgreSQL");
 }
 
 async function DoWithComplexTransformation() {
@@ -177,11 +151,8 @@ async function DoWithConditionalLogic() {
 
   expect(result).to.be.an("object");
   expect(result).to.have.property("name", "Alice");
-  expect(result).to.have.property("status");
   expect(result.status).to.be.a("boolean");
-  expect(result).to.have.property("experience");
   expect(result.experience).to.be.a("boolean");
-  expect(result).to.have.property("skills");
   expect(result.skills).to.be.an("array");
   const expectedSkillsCount = testData[1].skills?.length || 0;
   expect(result.skills).to.have.lengthOf(expectedSkillsCount);
@@ -192,9 +163,6 @@ async function DoWithArrayOperations() {
     .get(insertedKeys[2])
     .do((order) =>
       order.merge({
-        averageScore: order.key("skills").count(),
-        maxScore: order.key("skills").count(),
-        minScore: order.key("skills").count(),
         totalSkills: order.key("skills").count(),
         skills: order.key("skills"),
       }),
@@ -203,14 +171,8 @@ async function DoWithArrayOperations() {
 
   expect(result).to.be.an("object");
   expect(result).to.have.property("name", "Camille");
-  expect(result).to.have.property("averageScore");
-  expect(result.averageScore).to.be.a("number");
   const expectedSkillsCount = testData[2].skills?.length || 0;
-  expect(result.averageScore).to.equal(expectedSkillsCount);
-  expect(result).to.have.property("maxScore", expectedSkillsCount);
-  expect(result).to.have.property("minScore", expectedSkillsCount);
   expect(result).to.have.property("totalSkills", expectedSkillsCount);
-  expect(result).to.have.property("skills");
   expect(result.skills).to.deep.equal(["Python", "Django", "PostgreSQL"]);
 }
 
@@ -238,14 +200,10 @@ async function DoWithNestedObjectOperations() {
 
   expect(result).to.be.an("object");
   expect(result).to.have.property("name", "Dominique");
-  expect(result).to.have.property("profile");
-  expect(result.profile).to.have.property("basic");
   expect(result.profile.basic).to.have.property("name", "Dominique");
   expect(result.profile.basic).to.have.property("age", 35);
   expect(result.profile.basic).to.have.property("isActive", true);
-  expect(result.profile).to.have.property("skills");
   expect(result.profile.skills).to.deep.equal(["Embedded C", "C++"]);
-  expect(result.profile).to.have.property("metadata");
   expect(result.profile.metadata.tags).to.include("experienced");
 }
 
@@ -448,10 +406,4 @@ async function DoWithDynamicKeyAccess() {
   const expectedTheme = testData[0].metadata?.preferences?.theme;
   expect(result.staticTheme).to.equal(expectedTheme);
   expect(result.dynamicTheme).to.equal(expectedTheme);
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

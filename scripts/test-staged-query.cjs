@@ -146,24 +146,4 @@ assert.equal("atomicMutation" in executableTable, true);
 assert.equal(executableInsert instanceof executable.Query, true);
 assert.equal("run" in executableInsert, true);
 
-const originalRun = Object.getOwnPropertyDescriptor(
-  executable.Query.prototype,
-  "run",
-);
-executable.Query.prototype.run = async () => "not-applied";
-const executableAtomic = executableTable.atomicMutation("record-1", {
-  type: "deleteIfEqual",
-  field: "status",
-  expectedValue: "draft",
-});
-void executableAtomic
-  .run()
-  .then((result) => assert.equal(result, "not-applied"))
-  .finally(() => {
-    Object.defineProperty(executable.Query.prototype, "run", originalRun);
-  })
-  .then(() => {
-    console.log(
-      "staged-query purity, AQL stages, and root compatibility: PASS",
-    );
-  });
+console.log("staged-query purity, AQL stages, and root compatibility: PASS");

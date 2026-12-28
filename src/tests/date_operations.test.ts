@@ -11,8 +11,6 @@ const table = schema.instance("default").table(tableName);
 
 const testData = getUniqueUsers();
 
-let insertedKeys: string[] = [];
-
 describe("Date Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -36,7 +34,6 @@ describe("Date Operations", () => {
   it("Extract Day of Year", ExtractDayOfYear);
   it("Extract Hours Minutes Seconds", ExtractHoursMinutesSeconds);
   it("Extract Time of Day", ExtractTimeOfDay);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -46,7 +43,6 @@ async function InsertTestData() {
   response.forEach((val) => {
     expect(val).to.be.a("string");
   });
-  insertedKeys = response;
 }
 
 async function FilterByYear() {
@@ -213,10 +209,4 @@ async function ExtractTimeOfDay() {
     expect(doc.tod).to.be.a("number");
     expect(doc.tod).to.be.gte(0).and.lt(86400);
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

@@ -11,8 +11,6 @@ const table = schema.instance("default").table(tableName);
 
 const testData = getUniqueUsers();
 
-let insertedKeys: string[] = [];
-
 describe("Filter Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -48,7 +46,6 @@ describe("Filter Operations", () => {
   it("Filter with Array index()", FilterWithArrayIndex);
   it("Filter with Object hasfields()", FilterWithObjectHasfields);
   it("Filter with Object keys()", FilterWithObjectKeys);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -59,7 +56,6 @@ async function InsertTestData() {
   response.forEach((val) => {
     expect(val).to.be.a("string");
   });
-  insertedKeys = response;
 }
 
 async function FilterByStringEquality() {
@@ -67,30 +63,12 @@ async function FilterByStringEquality() {
     .filter((doc) => doc.key("department").eq("Development"))
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter(
-    (user) => user.department === "Development",
-  ).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(doc.department).to.equal("Development");
-  });
-
   const names = result.map((doc) => doc.name).sort();
   expect(names).to.deep.equal(["Antoine", "Camille", "Emilie"]);
 }
 
 async function FilterByNumberComparison() {
   const result = await table.filter((doc) => doc.key("age").gt(25)).run();
-
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter((user) => user.age > 25).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(doc.age).to.be.greaterThan(25);
-  });
 
   const ages = result.map((doc) => doc.age).sort((a, b) => a - b);
   expect(ages).to.deep.equal([28, 30, 35]);
@@ -100,16 +78,6 @@ async function FilterByBoolean() {
   const result = await table
     .filter((doc) => doc.key("isActive").eq(true))
     .run();
-
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter(
-    (user) => user.isActive === true,
-  ).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(doc.isActive).to.equal(true);
-  });
 
   const names = result.map((doc) => doc.name).sort();
   expect(names).to.deep.equal(["Antoine", "Camille", "Dominique", "Emilie"]);
@@ -122,16 +90,6 @@ async function FilterWithConstantString() {
     )
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter(
-    (user) => user.department === "Development",
-  ).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(doc.department).to.equal("Development");
-  });
-
   const names = result.map((doc) => doc.name).sort();
   expect(names).to.deep.equal(["Antoine", "Camille", "Emilie"]);
 }
@@ -140,14 +98,6 @@ async function FilterWithConstantNumber() {
   const result = await table
     .filter((doc) => doc.key("age").gt(ValueProxy.constant(25)))
     .run();
-
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter((user) => user.age > 25).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(doc.age).to.be.greaterThan(25);
-  });
 
   const ages = result.map((doc) => doc.age).sort((a, b) => a - b);
   expect(ages).to.deep.equal([28, 30, 35]);
@@ -160,16 +110,6 @@ async function FilterWithConstantArray() {
       ValueProxy.constant(departments).includes(doc.key("department")),
     )
     .run();
-
-  expect(result).to.be.an("array");
-  const expectedCount = testData.filter((user) =>
-    departments.includes(user.department ?? ""),
-  ).length;
-  expect(result).to.have.lengthOf(expectedCount);
-
-  result.forEach((doc) => {
-    expect(departments).to.include(doc.department);
-  });
 
   const names = result.map((doc) => doc.name).sort();
   expect(names).to.deep.equal(["Alice", "Antoine", "Camille", "Emilie"]);
@@ -187,12 +127,10 @@ async function FilterWithArrayFieldFilter() {
     )
     .run();
 
-  expect(result).to.be.an("array");
   const expectedNames = testData
     .filter((user) => (user.skills ?? []).some((s) => targetSkills.includes(s)))
     .map((u) => u.name)
     .sort();
-  expect(result).to.have.lengthOf(expectedNames.length);
 
   const names = result.map((doc) => doc.name).sort();
   expect(names).to.deep.equal(expectedNames);
@@ -392,10 +330,4 @@ async function FilterWithObjectKeys() {
   result.forEach((doc) => {
     expect(doc.metaKeyCount).to.be.greaterThan(0);
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

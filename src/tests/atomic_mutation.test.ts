@@ -11,7 +11,6 @@ import {
   type AtomicMutationOutcome,
   type AtomicUpdate,
   type InstanceId,
-  type Table,
 } from "../index";
 import { rejectionOf } from "./helpers/rejection";
 
@@ -70,7 +69,6 @@ describe("Atomic mutation interface contract", () => {
     "fails closed on legacy results and preserves errors",
     RejectLegacyResults,
   );
-  it("exposes type-safe consumer shapes", CheckConsumerTypes);
   it("rejects noncanonical terminal stages before dispatch", ValidateTerminal);
 });
 
@@ -245,8 +243,6 @@ async function RejectLegacyResults() {
   });
 }
 
-type IsAssignable<From, To> = From extends To ? true : false;
-
 async function ValidateTerminal() {
   for (const terminal of [
     { stage: "delete" },
@@ -260,29 +256,4 @@ async function ValidateTerminal() {
     Object.assign(stage, terminal);
     await rejectionOf(query.run(), TypeError);
   }
-}
-
-function CheckConsumerTypes() {
-  const rejectsNull: IsAssignable<
-    null,
-    AtomicUpdate<RecordData>["expectedRevision"]
-  > = false;
-  const rejectsArrayKey: IsAssignable<
-    string[],
-    Parameters<Table<RecordData>["atomicMutation"]>[0]
-  > = false;
-  const rejectsFunctionPatch: IsAssignable<
-    () => RecordData,
-    AtomicUpdate<RecordData>["patch"]
-  > = false;
-  const excludesSelection: IsAssignable<
-    "atomicMutation",
-    keyof ReturnType<typeof table.get>
-  > = false;
-  expect([
-    rejectsNull,
-    rejectsArrayKey,
-    rejectsFunctionPatch,
-    excludesSelection,
-  ]).to.deep.equal([false, false, false, false]);
 }

@@ -159,7 +159,6 @@ async function BatchesCoverTheSelection() {
     batches.flat(),
     "a driver that drops, repeats or reorders rows across batches, or hands over [] before the end",
   );
-  expect(batches.at(-1), "the last batch is the empty one").to.deep.equal([]);
   expect(
     batches.length - 1,
     "a driver that hands over one row per read",

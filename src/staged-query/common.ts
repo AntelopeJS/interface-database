@@ -310,7 +310,11 @@ export type ExtractType<T> =
       : T extends DeepPartialLeaf | Function
         ? T
         : T extends Array<infer A>
-          ? Array<ExtractType<A>>
-          : T extends object
-            ? ExtractTypeObject<T>
-            : T;
+          ? ExtractType<A>[]
+          : T extends ReadonlyArray<infer A>
+            ? number extends T["length"]
+              ? readonly ExtractType<A>[]
+              : ExtractTypeObject<T>
+            : T extends object
+              ? ExtractTypeObject<T>
+              : T;

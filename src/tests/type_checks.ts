@@ -1,5 +1,7 @@
 import type { AtomicUpdate, Query, Schema, SchemaInstance, Table } from "..";
+import type { ExtractType, WriteValue } from "../common";
 import type { FieldType, StringFieldType } from "../schema";
+import type { ValueProxy } from "../valueproxy";
 import type { Vehicle } from "./datasets/vehicles";
 import type { Exact } from "./helpers/same-type";
 
@@ -11,6 +13,8 @@ interface Account {
 type Bank = SchemaInstance<{ accounts: Account }>;
 type Codec = Exclude<FieldType, StringFieldType>;
 type Accepts<Target, Value> = [Value] extends [Target] ? true : false;
+type Expression = ValueProxy<string> | readonly Expression[];
+type Extracted = string | readonly Extracted[];
 
 /** Calls whose result types the checks read. Nothing runs them. */
 export const calls = {
@@ -68,6 +72,18 @@ export type TypeChecks = Checked<{
   atomicUpdateRefusesFunctionPatch: Exact<
     Accepts<AtomicUpdate<Account>["patch"], () => Account>,
     false
+  >;
+  extractKeepsAValueThatContainsItself: Exact<
+    ExtractType<WriteValue>,
+    WriteValue
+  >;
+  extractReadsProxiesInAListThatContainsItself: Exact<
+    ExtractType<Expression>,
+    Extracted
+  >;
+  extractKeepsThePositionsOfAReadonlyTuple: Exact<
+    ExtractType<readonly [ValueProxy<string>, ValueProxy<number>]>,
+    readonly [string, number]
   >;
   rowSelectionHasNoAtomicMutation: Exact<
     Accepts<keyof Result<"selectRow">, "atomicMutation">,

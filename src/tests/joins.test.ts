@@ -27,18 +27,6 @@ const usersData = getUniqueUsers();
 const productsData = getUniqueProducts();
 const ordersData = getUniqueOrders();
 
-interface InsertedKeys {
-  users: string[];
-  products: string[];
-  orders: string[];
-}
-
-const insertedKeys: InsertedKeys = {
-  users: [],
-  products: [],
-  orders: [],
-};
-
 describe("Join Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -58,7 +46,6 @@ describe("Join Operations", () => {
   it("Multiple Joins", MultipleJoins);
   it("Join with Filter", JoinWithFilter);
   it("Join with Multi-Condition Predicate", JoinWithMultiConditionPredicate);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -69,10 +56,6 @@ async function InsertTestData() {
   expect(usersResponse).to.be.an("array");
   expect(productsResponse).to.be.an("array");
   expect(ordersResponse).to.be.an("array");
-
-  insertedKeys.users = usersResponse;
-  insertedKeys.products = productsResponse;
-  insertedKeys.orders = ordersResponse;
 }
 
 async function InnerJoinOrdersWithUsers() {
@@ -252,16 +235,4 @@ async function JoinWithMultiConditionPredicate() {
     expect(doc.customer?.isActive).to.equal(true);
     expect(doc.customerEmail).to.equal(doc.customer?.email);
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys.orders) {
-    await ordersTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.products) {
-    await productsTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.users) {
-    await usersTable.get(key).delete().run();
-  }
 }

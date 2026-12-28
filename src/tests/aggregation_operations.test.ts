@@ -39,7 +39,6 @@ describe("Aggregation & Projection Operations", () => {
   it("Distinct Without Field", DistinctWithoutField);
   it("Cursor", CursorTest);
   it("Pluck on Single Selection", PluckOnSingleSelection);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -54,7 +53,6 @@ async function InsertTestData() {
 
 async function CountAll() {
   const result = await table.count().run();
-  expect(result).to.be.a("number");
   expect(result).to.equal(vehicles.length);
 }
 
@@ -67,14 +65,12 @@ async function CountField() {
 
 async function Sum() {
   const result = await table.sum("price").run();
-  expect(result).to.be.a("number");
   const expectedSum = vehicles.reduce((acc, v) => acc + v.price, 0);
   expect(result).to.equal(expectedSum);
 }
 
 async function Avg() {
   const result = await table.avg("price").run();
-  expect(result).to.be.a("number");
   const expectedAvg =
     vehicles.reduce((acc, v) => acc + v.price, 0) / vehicles.length;
   expect(result).to.be.closeTo(expectedAvg, 0.01);
@@ -82,14 +78,12 @@ async function Avg() {
 
 async function Min() {
   const result = await table.min("price").run();
-  expect(result).to.be.a("number");
   const expectedMin = Math.min(...vehicles.map((v) => v.price));
   expect(result).to.equal(expectedMin);
 }
 
 async function Max() {
   const result = await table.max("price").run();
-  expect(result).to.be.a("number");
   const expectedMax = Math.max(...vehicles.map((v) => v.price));
   expect(result).to.equal(expectedMax);
 }
@@ -201,10 +195,4 @@ async function PluckOnSingleSelection() {
   expect(result).to.not.have.property("manufactured");
   expect(result).to.not.have.property("isElectric");
   expect(result).to.not.have.property("kilometers");
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

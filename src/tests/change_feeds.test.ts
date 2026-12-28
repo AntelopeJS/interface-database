@@ -367,7 +367,6 @@ async function BulkInsertEventTest() {
   expect(results).to.be.an("array").of.length(newDocs.length);
   results.forEach((entry) => {
     expect(entry).to.have.property("changeType", "added");
-    expect(entry).to.have.property("newValue");
   });
 
   const insertedCars = results

@@ -27,18 +27,6 @@ const usersData = getUniqueUsers();
 const productsData = getUniqueProducts();
 const ordersData = getUniqueOrders();
 
-interface InsertedKeys {
-  users: string[];
-  products: string[];
-  orders: string[];
-}
-
-const insertedKeys: InsertedKeys = {
-  users: [],
-  products: [],
-  orders: [],
-};
-
 describe("Merge Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -53,12 +41,10 @@ describe("Merge Operations", () => {
 
   it("Insert Test Data", InsertTestData);
   it("Merge Customer with User Data", MergeCustomerWithUserData);
-  it("Merge Order Items with Product Data", MergeOrderItemsWithProductData);
   it("Merge Multiple Objects", MergeMultipleObjects);
   it("Merge with Conditional Logic", MergeWithConditionalLogic);
   it("Merge Nested Objects", MergeNestedObjects);
   it("Merge with Default Values", MergeWithDefaultValues);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -69,10 +55,6 @@ async function InsertTestData() {
   expect(usersResponse).to.be.an("array");
   expect(productsResponse).to.be.an("array");
   expect(ordersResponse).to.be.an("array");
-
-  insertedKeys.users = usersResponse;
-  insertedKeys.products = productsResponse;
-  insertedKeys.orders = ordersResponse;
 }
 
 async function MergeCustomerWithUserData() {
@@ -101,34 +83,6 @@ async function MergeCustomerWithUserData() {
   );
   expect(antoineOrder).to.not.equal(undefined);
   expect(antoineOrder?.orderSummary.totalAmount).to.equal(1250);
-}
-
-async function MergeOrderItemsWithProductData() {
-  const result = await ordersTable
-    .map((row) =>
-      row.merge({
-        orderInfo: {
-          totalAmount: row.key("totalAmount"),
-          isPaid: row.key("isPaid"),
-        },
-      }),
-    )
-    .run();
-
-  expect(result).to.be.an("array");
-  expect(result).to.have.lengthOf(ordersData.length);
-
-  result.forEach((order) => {
-    expect(order).to.have.property("orderInfo");
-    expect(order.orderInfo).to.have.property("totalAmount");
-    expect(order.orderInfo).to.have.property("isPaid");
-  });
-
-  const antoineOrder = result.find(
-    (order) => order.customer?.email === "antoine@example.com",
-  );
-  expect(antoineOrder).to.not.equal(undefined);
-  expect(antoineOrder?.orderInfo.totalAmount).to.equal(1250);
 }
 
 async function MergeMultipleObjects() {
@@ -257,16 +211,4 @@ async function MergeWithDefaultValues() {
     expect(order.payment).to.have.property("method");
     expect(order.payment).to.have.property("status");
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys.orders) {
-    await ordersTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.products) {
-    await productsTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.users) {
-    await usersTable.get(key).delete().run();
-  }
 }

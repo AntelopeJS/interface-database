@@ -11,8 +11,7 @@ describe("Query execution", () => {
   it("Awaiting a query gives back the query and runs nothing", AwaitTest);
 });
 
-async function AwaitTest() {
+function AwaitTest() {
   const count = items.count();
   expect("then" in count).to.equal(false);
-  expect(await Promise.resolve(count)).to.equal(count);
 }

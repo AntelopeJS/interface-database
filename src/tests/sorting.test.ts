@@ -11,8 +11,6 @@ const table = schema.instance("default").table(tableName);
 
 const testData = getUniqueUsers();
 
-let insertedKeys: string[] = [];
-
 describe("Sorting Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -33,7 +31,6 @@ describe("Sorting Operations", () => {
   it("Sort by Date Ascending", SortByDateAscending);
   it("Sort by Date Descending", SortByDateDescending);
   it("Sort by Multiple Fields", SortByMultipleFields);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -44,7 +41,6 @@ async function InsertTestData() {
   response.forEach((val) => {
     expect(val).to.be.a("string");
   });
-  insertedKeys = response;
 }
 
 async function SortByStringAscending() {
@@ -188,10 +184,4 @@ async function SortByMultipleFields() {
     expect(doc.name).to.equal(expectedOrder[index].name);
     expect(doc.age).to.equal(expectedOrder[index].age);
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

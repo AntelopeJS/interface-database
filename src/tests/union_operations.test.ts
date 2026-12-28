@@ -21,16 +21,6 @@ const productsTable = schema.instance("default").table(productsTableName);
 const usersData = getUniqueUsers();
 const productsData = getUniqueProducts();
 
-interface InsertedKeys {
-  users: string[];
-  products: string[];
-}
-
-const insertedKeys: InsertedKeys = {
-  users: [],
-  products: [],
-};
-
 describe("Union Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -49,7 +39,6 @@ describe("Union Operations", () => {
   it("Union Preserves Duplicates", UnionPreservesDuplicates);
   it("Union With Chained Operations", UnionWithChainedOperations);
   it("Chained Unions", ChainedUnions);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -58,9 +47,6 @@ async function InsertTestData() {
 
   expect(usersResponse).to.be.an("array");
   expect(productsResponse).to.be.an("array");
-
-  insertedKeys.users = usersResponse;
-  insertedKeys.products = productsResponse;
 }
 
 async function UnionSameTableWithFilter() {
@@ -71,10 +57,6 @@ async function UnionSameTableWithFilter() {
 
   expect(result).to.be.an("array");
   expect(result).to.have.lengthOf(usersData.length);
-
-  const activeCount = usersData.filter((u) => u.isActive).length;
-  const inactiveCount = usersData.filter((u) => !u.isActive).length;
-  expect(activeCount + inactiveCount).to.equal(result.length);
 }
 
 async function UnionDifferentTables() {
@@ -164,13 +146,4 @@ async function ChainedUnions() {
       u.department === "Management",
   ).length;
   expect(result).to.have.lengthOf(expectedCount);
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys.products) {
-    await productsTable.get(key).delete().run();
-  }
-  for (const key of insertedKeys.users) {
-    await usersTable.get(key).delete().run();
-  }
 }

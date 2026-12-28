@@ -15,8 +15,6 @@ const schema = new Schema<{ [tableName]: Vehicle }>("test-between-operations", {
 });
 const table = schema.instance("default").table(tableName);
 
-let insertedKeys: string[] = [];
-
 describe("Between Operations", () => {
   before(async () => {
     await schema.createInstance("default").run();
@@ -34,7 +32,6 @@ describe("Between Operations", () => {
   it("Between Empty", BetweenEmpty);
   it("Between Chained With Filter", BetweenChainedWithFilter);
   it("Between with Date Field", BetweenWithDateField);
-  it("Cleanup", CleanupTest);
 });
 
 async function InsertTestData() {
@@ -44,7 +41,6 @@ async function InsertTestData() {
   response.forEach((val) => {
     expect(val).to.be.a("string");
   });
-  insertedKeys = response;
 }
 
 async function BetweenInclusiveExclusive() {
@@ -100,10 +96,4 @@ async function BetweenWithDateField() {
     expect(doc.manufactured).to.be.gte(low);
     expect(doc.manufactured).to.be.lt(high);
   });
-}
-
-async function CleanupTest() {
-  for (const key of insertedKeys) {
-    await table.get(key).delete().run();
-  }
 }

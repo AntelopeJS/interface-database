@@ -68,6 +68,47 @@ function ObserveWrites() {
   });
 }
 
+describe("Write observers on a write that clears a field", () => {
+  ObserveWrites();
+
+  it("sees an update that clears one field and sets another with both fields", async () => {
+    const key = await Insert({ body: "before", tag: "draft" });
+
+    await notes.get(key).update({ body: "after", tag: undefined }).run();
+
+    expect(events).to.deep.equal([Written("update", [key], ["body", "tag"])]);
+  });
+
+  it("sees an update by function with a field its object clears", async () => {
+    const key = await Insert({ body: "draft", tag: "draft" });
+
+    await notes
+      .get(key)
+      .update(() => ({ tag: undefined }))
+      .run();
+
+    expect(events).to.deep.equal([Written("update", [key], ["tag"])]);
+  });
+
+  it("sees a replace with a field the replacement clears", async () => {
+    const key = await Insert({ body: "before", tag: "draft" });
+
+    await notes.get(key).replace({ _id: key, tag: undefined }).run();
+
+    expect(events).to.deep.equal([Written("replace", [key], ["_id", "tag"])]);
+  });
+
+  it("sees an upsert with a field it clears, unlike a plain insert", async () => {
+    const key = await Insert({ _id: randomUUID(), tag: "draft" });
+
+    await notes
+      .insert({ _id: key, tag: undefined }, { conflict: "update" })
+      .run();
+
+    expect(events).to.deep.equal([Written("upsert", [key], ["_id", "tag"])]);
+  });
+});
+
 describe("Write observers on a write", () => {
   ObserveWrites();
 

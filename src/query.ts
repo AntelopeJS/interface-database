@@ -166,9 +166,11 @@ export interface WriteEvent {
    */
   ids: readonly string[] | undefined;
   /**
-   * Top-level fields the write sets to a value: those of the inserted
-   * documents, of the update document or replacement, of the object an updater
-   * returns, or of an atomic patch with its revision field. `undefined` when an
+   * Top-level fields the write sets or clears: those of the update document or
+   * replacement, of the object an updater returns, of the upserted documents, or
+   * of an atomic patch with its revision field. A field given as `undefined` is
+   * cleared, and named. An insert with no `conflict` option clears nothing, so
+   * it names only the fields its documents give a value. `undefined` when an
    * updater returns a computed value. Empty for a delete.
    */
   fields: readonly string[] | undefined;
@@ -276,7 +278,7 @@ function isFieldRecord(value: unknown): value is QueryRecord {
   );
 }
 
-function fieldsOf(record: QueryRecord): string[] {
+function fieldsHoldingValue(record: QueryRecord): string[] {
   return Object.keys(record).filter((field) => record[field] !== undefined);
 }
 
@@ -297,12 +299,15 @@ function planWrite(
   switch (terminal.stage) {
     case "insert": {
       const documents = [terminal.args[0]].flat();
-      const fields = documents.flatMap(fieldsOf);
+      const upsert = Boolean(terminal.options?.conflict);
+      const fields = documents.flatMap(
+        upsert ? Object.keys : fieldsHoldingValue,
+      );
       return {
         reports: "keys",
         event: {
           ...target,
-          operation: terminal.options?.conflict ? "upsert" : "insert",
+          operation: upsert ? "upsert" : "insert",
           fields: [...new Set(fields)],
         },
       };
@@ -317,7 +322,7 @@ function planWrite(
           ...target,
           operation: "update",
           ids: keyOf(selection),
-          fields: isFieldRecord(body) ? fieldsOf(body) : undefined,
+          fields: isFieldRecord(body) ? Object.keys(body) : undefined,
         },
       };
     }
@@ -328,7 +333,7 @@ function planWrite(
           ...target,
           operation: "replace",
           ids: keyOf(selection),
-          fields: fieldsOf(terminal.args[0]),
+          fields: Object.keys(terminal.args[0]),
         },
       };
     case "delete":

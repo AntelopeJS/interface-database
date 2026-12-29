@@ -28,10 +28,15 @@ export type StagedConstructor<T extends StagedObject = StagedObject> = new (
 
 /**
  * A value every adapter writes and reads back as it was given: text, a number,
- * a boolean, `null`, a date, a list of values or a nested document. `undefined`
- * writes no value. A `bigint` or a `symbol` is not one: MongoDB truncates a
- * `bigint` to 64 bits and drops a `symbol`, RethinkDB refuses a `bigint` and
- * drops a `symbol`, and PostgreSQL refuses both.
+ * a boolean, `null`, a date, a list of values or a nested document. A `bigint`
+ * or a `symbol` is not one: MongoDB truncates a `bigint` to 64 bits and drops a
+ * `symbol`, RethinkDB refuses a `bigint` and drops a `symbol`, and PostgreSQL
+ * refuses both.
+ *
+ * `undefined` is the one value that does not read back as given. A field set to
+ * it is cleared, whatever the write: it then reads as `null` or as missing,
+ * depending on the adapter. In a list, it is written as `null`. To keep the
+ * stored value of a field, leave the field out of the document.
  */
 export type WriteValue =
   | string

@@ -20,6 +20,13 @@ const schema = new Schema<{ [tableName]: Row }>("test-cursor-batches", {
 });
 const table = schema.instance("default").table(tableName);
 const expected = Array.from({ length: ROW_COUNT }, (_, n) => n);
+const STORED_ROW = { _id: "stored", n: 1 };
+const WRITES = {
+  insert: () => table.insert({ _id: "inserted", n: 2 }).cursor(),
+  update: () => table.get(STORED_ROW._id).update({ n: 2 }).cursor(),
+  replace: () => table.get(STORED_ROW._id).replace({ n: 2 }).cursor(),
+  delete: () => table.get(STORED_ROW._id).delete().cursor(),
+};
 
 describe("Cursor batches", function () {
   this.timeout(FEED_TIMEOUT_MS + 2 * RETURN_TIMEOUT_MS);
@@ -52,6 +59,19 @@ describe("Cursor batches", function () {
       "Rejects throw() with its error and ends the cursor, unlike a consumer that resolves it as done",
       ThrowRejectsWithItsError,
     );
+  });
+
+  describe("Write read through a cursor", () => {
+    beforeEach(async () => {
+      await table.delete().run();
+      await table.insert(STORED_ROW).run();
+    });
+    for (const [stage, write] of Object.entries(WRITES)) {
+      it(`Rejects the ${stage} and writes nothing, unlike a driver that runs it or drops it without an error`, async () => {
+        await rejectionOf(write().next(), Error);
+        expect(await table.pluck("_id", "n").run()).to.deep.equal([STORED_ROW]);
+      });
+    }
   });
 
   describe("Change feed cursor", () => {

@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { getUniqueOrders, Order } from "./datasets/orders";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: Order }>("test-group-operations", {
@@ -10,6 +11,26 @@ const schema = new Schema<{ [tableName]: Order }>("test-group-operations", {
 const table = schema.instance("default").table(tableName);
 
 const testData = getUniqueOrders();
+const expressOrders = testData.filter(
+  (order) => order.deliveryType === "express",
+);
+const standardOrders = testData.filter(
+  (order) => order.deliveryType === "standard",
+);
+
+function expectDeliveryGroups<G extends { deliveryType?: string }>(
+  result: G[],
+) {
+  expect(result).to.be.an("array");
+  const expectedGroupCount = new Set(
+    testData.map((order) => order.deliveryType),
+  ).size;
+  expect(result).to.have.lengthOf(expectedGroupCount);
+  return {
+    expressGroup: result.find((item) => item.deliveryType === "express"),
+    standardGroup: result.find((item) => item.deliveryType === "standard"),
+  };
+}
 
 describe("Group Operations", () => {
   before(async () => {
@@ -42,13 +63,7 @@ describe("Group Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(testData).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(testData.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(testData), testData.length);
 }
 
 async function GroupByDeliveryTypeWithCount() {
@@ -60,26 +75,12 @@ async function GroupByDeliveryTypeWithCount() {
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedGroupCount = new Set(
-    testData.map((order) => order.deliveryType),
-  ).size;
-  expect(result).to.have.lengthOf(expectedGroupCount);
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  const expressGroup = result.find((item) => item.deliveryType === "express");
-  const standardGroup = result.find((item) => item.deliveryType === "standard");
-
-  const expectedExpressCount = testData.filter(
-    (order) => order.deliveryType === "express",
-  ).length;
-  const expectedStandardCount = testData.filter(
-    (order) => order.deliveryType === "standard",
-  ).length;
-
-  expect(expressGroup?.orderCount).to.equal(expectedExpressCount);
-  expect(standardGroup?.orderCount).to.equal(expectedStandardCount);
-  expect(expressGroup?.totalOrders).to.equal(expectedExpressCount);
-  expect(standardGroup?.totalOrders).to.equal(expectedStandardCount);
+  expect(expressGroup?.orderCount).to.equal(expressOrders.length);
+  expect(standardGroup?.orderCount).to.equal(standardOrders.length);
+  expect(expressGroup?.totalOrders).to.equal(expressOrders.length);
+  expect(standardGroup?.totalOrders).to.equal(standardOrders.length);
 }
 
 async function GroupByDeliveryTypeWithMappedSum() {
@@ -90,17 +91,17 @@ async function GroupByDeliveryTypeWithMappedSum() {
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expressGroup = result.find((item) => item.deliveryType === "express");
-  const standardGroup = result.find((item) => item.deliveryType === "standard");
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  const expectedExpressAmount = testData
-    .filter((order) => order.deliveryType === "express")
-    .reduce((sum, order) => sum + order.totalAmount, 0);
+  const expectedExpressAmount = expressOrders.reduce(
+    (sum, order) => sum + order.totalAmount,
+    0,
+  );
+  const expectedStandardAmount = standardOrders.reduce(
+    (sum, order) => sum + order.totalAmount,
+    0,
+  );
   expect(expressGroup?.totalAmount).to.equal(expectedExpressAmount);
-  const expectedStandardAmount = testData
-    .filter((order) => order.deliveryType === "standard")
-    .reduce((sum, order) => sum + order.totalAmount, 0);
   expect(standardGroup?.totalAmount).to.equal(expectedStandardAmount);
 }
 
@@ -112,17 +113,17 @@ async function GroupByDeliveryTypeWithSum() {
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expressGroup = result.find((item) => item.deliveryType === "express");
-  const standardGroup = result.find((item) => item.deliveryType === "standard");
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  const expectedExpressAmount = testData
-    .filter((order) => order.deliveryType === "express")
-    .reduce((sum, order) => sum + order.totalAmount, 0);
+  const expectedExpressAmount = expressOrders.reduce(
+    (sum, order) => sum + order.totalAmount,
+    0,
+  );
+  const expectedStandardAmount = standardOrders.reduce(
+    (sum, order) => sum + order.totalAmount,
+    0,
+  );
   expect(expressGroup?.totalAmount).to.equal(expectedExpressAmount);
-  const expectedStandardAmount = testData
-    .filter((order) => order.deliveryType === "standard")
-    .reduce((sum, order) => sum + order.totalAmount, 0);
   expect(standardGroup?.totalAmount).to.equal(expectedStandardAmount);
 }
 
@@ -135,19 +136,20 @@ async function GroupByDeliveryTypeWithAverage() {
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedGroupCount = new Set(
-    testData.map((order) => order.deliveryType),
-  ).size;
-  expect(result).to.have.lengthOf(expectedGroupCount);
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  result.forEach((item) => {
-    expect(item).to.have.property("deliveryType");
-    expect(item).to.have.property("totalOrders");
-    expect(item).to.have.property("averageAmount");
-    expect(item.totalOrders).to.be.a("number");
-    expect(item.averageAmount).to.be.a("number");
-  });
+  expect(expressGroup?.totalOrders).to.equal(expressOrders.length);
+  expect(standardGroup?.totalOrders).to.equal(standardOrders.length);
+  expect(expressGroup?.averageAmount).to.be.closeTo(
+    expressOrders.reduce((sum, order) => sum + order.totalAmount, 0) /
+      expressOrders.length,
+    0.01,
+  );
+  expect(standardGroup?.averageAmount).to.be.closeTo(
+    standardOrders.reduce((sum, order) => sum + order.totalAmount, 0) /
+      standardOrders.length,
+    0.01,
+  );
 }
 
 async function GroupByPaymentStatusWithMultipleAggregations() {
@@ -192,42 +194,14 @@ async function GroupWithDistinctInCallback() {
   const result = await table
     .group("deliveryType", (stream, group) => ({
       deliveryType: group,
-      uniqueCustomers: stream.distinct("customerName"),
+      paidStates: stream.distinct("isPaid"),
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedGroupCount = new Set(
-    testData.map((order) => order.deliveryType),
-  ).size;
-  expect(result).to.have.lengthOf(expectedGroupCount);
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  const expressGroup = result.find((item) => item.deliveryType === "express");
-  const standardGroup = result.find((item) => item.deliveryType === "standard");
-
-  const expectedExpressCustomers = [
-    ...new Set(
-      testData
-        .filter((o) => o.deliveryType === "express")
-        .map((o) => o.customerName),
-    ),
-  ];
-  const expectedStandardCustomers = [
-    ...new Set(
-      testData
-        .filter((o) => o.deliveryType === "standard")
-        .map((o) => o.customerName),
-    ),
-  ];
-
-  expect(expressGroup?.uniqueCustomers).to.be.an("array");
-  expect(expressGroup?.uniqueCustomers).to.have.lengthOf(
-    expectedExpressCustomers.length,
-  );
-  expect(standardGroup?.uniqueCustomers).to.be.an("array");
-  expect(standardGroup?.uniqueCustomers).to.have.lengthOf(
-    expectedStandardCustomers.length,
-  );
+  expect(expressGroup?.paidStates).to.have.members([true, false]);
+  expect(standardGroup?.paidStates).to.have.members([true, false]);
 }
 
 async function GroupWithMinAndMax() {
@@ -239,14 +213,8 @@ async function GroupWithMinAndMax() {
     }))
     .run();
 
-  expect(result).to.be.an("array");
-  const expectedGroupCount = new Set(
-    testData.map((order) => order.deliveryType),
-  ).size;
-  expect(result).to.have.lengthOf(expectedGroupCount);
+  const { expressGroup, standardGroup } = expectDeliveryGroups(result);
 
-  const expressGroup = result.find((item) => item.deliveryType === "express");
-  const expressOrders = testData.filter((o) => o.deliveryType === "express");
   const expectedExpressMin = Math.min(
     ...expressOrders.map((o) => o.totalAmount),
   );
@@ -256,8 +224,6 @@ async function GroupWithMinAndMax() {
   expect(expressGroup?.minAmount).to.equal(expectedExpressMin);
   expect(expressGroup?.maxAmount).to.equal(expectedExpressMax);
 
-  const standardGroup = result.find((item) => item.deliveryType === "standard");
-  const standardOrders = testData.filter((o) => o.deliveryType === "standard");
   const expectedStdMin = Math.min(...standardOrders.map((o) => o.totalAmount));
   const expectedStdMax = Math.max(...standardOrders.map((o) => o.totalAmount));
   expect(standardGroup?.minAmount).to.equal(expectedStdMin);

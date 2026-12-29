@@ -50,4 +50,3 @@ Object.defineProperties(StagedAtomicMutationQuery.prototype, {
 });
 
 export * from "./staged-query/atomic";
-export { StagedAtomicMutationQuery as AtomicMutationQuery };

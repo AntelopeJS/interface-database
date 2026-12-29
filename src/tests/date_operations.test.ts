@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { getUniqueUsers, User } from "./datasets/users";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: User }>("test-date-operations", {
@@ -37,12 +38,7 @@ describe("Date Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(testData).run();
-  expect(response).to.be.an("array");
-  expect(response).to.have.lengthOf(testData.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(testData), testData.length);
 }
 
 async function FilterByYear() {
@@ -169,10 +165,13 @@ async function ExtractDayOfYear() {
     .run();
 
   expect(result).to.be.an("array");
-  result.forEach((doc) => {
-    expect(doc.doy).to.be.a("number");
-    expect(doc.doy).to.be.gte(1).and.lte(366);
-  });
+  expect(result.map((doc) => [doc.name, doc.doy])).to.have.deep.members([
+    ["Antoine", 15],
+    ["Alice", 171],
+    ["Camille", 70],
+    ["Dominique", 339],
+    ["Emilie", 242],
+  ]);
 }
 
 async function ExtractHoursMinutesSeconds() {

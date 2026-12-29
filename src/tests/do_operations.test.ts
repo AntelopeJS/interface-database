@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema, ValueProxy } from "..";
 
 import { getUniqueUsers, User } from "./datasets/users";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: User }>("test-do-operations", {
@@ -51,14 +52,7 @@ describe("Do Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(testData).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(testData.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
-  insertedKeys = response;
+  insertedKeys = await InsertChecked(table.insert(testData), testData.length);
 }
 
 async function DoWithMergeOperation() {
@@ -151,8 +145,8 @@ async function DoWithConditionalLogic() {
 
   expect(result).to.be.an("object");
   expect(result).to.have.property("name", "Alice");
-  expect(result.status).to.be.a("boolean");
-  expect(result.experience).to.be.a("boolean");
+  expect(result.status).to.equal(false);
+  expect(result.experience).to.equal(true);
   expect(result.skills).to.be.an("array");
   const expectedSkillsCount = testData[1].skills?.length || 0;
   expect(result.skills).to.have.lengthOf(expectedSkillsCount);
@@ -264,11 +258,11 @@ async function DoWithNoTemporaryLookupFields() {
     .run();
 
   expect(result).to.be.an("object");
-  const keys = Object.keys(result);
-  const temporaryKeys = keys.filter(
-    (k) => k.startsWith("temporary_") || k.includes("_lookup_"),
-  );
-  expect(temporaryKeys).to.have.lengthOf(0);
+  expect(Object.keys(result)).to.have.members([
+    "name",
+    "email",
+    "resolvedUser",
+  ]);
   expect(result).to.have.property("name", "Antoine");
   expect(result).to.have.property("email", "antoine@example.com");
   expect(result).to.have.property("resolvedUser");

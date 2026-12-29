@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 import { CloseCursor, ReadCursor } from "../query";
 import { rejectionOf } from "./helpers/rejection";
+import { SettlesWithin } from "./helpers/settles-within";
 
 const ROW_COUNT = 1000;
 const BATCHES_REQ_ID = Number.MAX_SAFE_INTEGER;
@@ -85,17 +86,6 @@ describe("Cursor batches", function () {
     );
   });
 });
-
-function SettlesWithin(pending: Promise<unknown>, ms: number) {
-  return new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), ms);
-    const settle = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    pending.then(settle, settle);
-  });
-}
 
 /**
  * Reads a feed directly until one read stays pending on the open feed, inserting probe rows

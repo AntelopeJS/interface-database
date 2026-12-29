@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { getUniqueUsers, User } from "./datasets/users";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: User }>("test-sorting", {
@@ -34,13 +35,7 @@ describe("Sorting Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(testData).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(testData.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(testData), testData.length);
 }
 
 async function SortByStringAscending() {

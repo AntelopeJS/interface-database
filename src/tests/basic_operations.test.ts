@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { Vehicle, vehicles } from "./datasets/vehicles";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: Vehicle }>("test-basic-operations", {
@@ -51,14 +52,7 @@ function SchemaGetTest() {
 }
 
 async function InsertTest() {
-  const response = await table.insert(vehicles).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(vehicles.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
-  insertedKeys = response;
+  insertedKeys = await InsertChecked(table.insert(vehicles), vehicles.length);
 }
 
 async function InsertConflictUpdateTest() {

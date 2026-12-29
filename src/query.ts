@@ -7,7 +7,6 @@ import {
   StagedObject,
   UpdatesByFunction,
   type QueryRecord,
-  type QueryValue,
   type WriteDocument,
   type WriteValue,
 } from "./staged-query/common";
@@ -48,22 +47,11 @@ export const CloseCursor = InterfaceFunction<(reqId: number) => void>();
 
 let nextReqId = 0;
 
-/** A batch read in flight: it settles once its batch is stored, or earlier on `return()` or `throw()`. */
-function pendingRead() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: unknown) => void = () => undefined;
-  const settled = new Promise<void>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { settled, resolve, reject };
-}
-
 class IterableCursor implements AsyncGenerator<any, void, unknown> {
   private readonly reqId = nextReqId++;
   private rows: Iterator<unknown> = [].values();
   private ended = false;
-  private read?: ReturnType<typeof pendingRead>;
+  private read?: PromiseWithResolvers<void>;
 
   public constructor(private readonly stages: StagedObject["stages"]) {}
 
@@ -77,7 +65,7 @@ class IterableCursor implements AsyncGenerator<any, void, unknown> {
         return { done: true, value: undefined };
       }
       this.read ??= this.readBatch();
-      await this.read.settled;
+      await this.read.promise;
     }
   }
 
@@ -108,7 +96,7 @@ class IterableCursor implements AsyncGenerator<any, void, unknown> {
   }
 
   private readBatch() {
-    const read = pendingRead();
+    const read = Promise.withResolvers<void>();
     void ReadCursor(this.reqId, this.stages).then(
       (batch) => {
         if (this.read !== read) {
@@ -278,7 +266,7 @@ export function IsWriteResult<V>(value: V): value is V & WriteResult {
   );
 }
 
-function isFieldRecord(value: QueryValue): value is QueryRecord {
+function isFieldRecord(value: unknown): value is QueryRecord {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -430,13 +418,7 @@ function isWriteValue(value: unknown): value is WriteValue {
 }
 
 function isWriteDocument(value: unknown): value is WriteDocument {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    !(value instanceof Date) &&
-    Object.values(value).every(isWriteValue)
-  );
+  return isFieldRecord(value) && Object.values(value).every(isWriteValue);
 }
 
 async function readRows(

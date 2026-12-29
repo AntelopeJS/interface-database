@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema, ValueProxy } from "..";
 
 import { getUniqueUsers, User } from "./datasets/users";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: User }>("test-filters", {
@@ -49,13 +50,7 @@ describe("Filter Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(testData).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(testData.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(testData), testData.length);
 }
 
 async function FilterByStringEquality() {
@@ -146,11 +141,12 @@ async function FilterWithArrayFieldMap() {
     .run();
 
   expect(result).to.be.an("array");
+  expect(result).to.have.lengthOf(testData.length);
   for (const doc of result) {
-    expect(doc.upperSkills).to.be.an("array");
-    for (const skill of doc.upperSkills) {
-      expect(skill).to.equal(skill.toUpperCase());
-    }
+    const expected = testData
+      .find((u) => u.name === doc.name)
+      ?.skills?.map((skill) => skill.toUpperCase());
+    expect(doc.upperSkills).to.deep.equal(expected);
   }
 }
 

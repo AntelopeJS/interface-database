@@ -44,13 +44,12 @@ describe("Query values", () => {
 
   it("Keeps the widened type of a constant", () => {
     const proxy = ValueProxy.constant(25);
-    const widened: Same<typeof proxy, ValueProxy<number>> = true;
+    const _widened: Same<typeof proxy, ValueProxy<number>> = true;
     expect(proxy.build().at(-1)).to.deep.equal({
       stage: "constant",
       options: undefined,
       args: [25],
     });
-    expect(widened).to.equal(true);
   });
 
   it("Records a record operand of eq on a record field", () => {
@@ -131,29 +130,25 @@ describe("Query values", () => {
     }
   });
 
-  it("Refuses a comparison with a datum of another type", () => {
-    type GtOf<T> = Parameters<ValueProxy<T>["gt"]>[0];
-    const takes: [
-      Same<[Datum<string>] extends [GtOf<number>] ? true : false, false>,
-      Same<[Datum<number>] extends [GtOf<number>] ? true : false, true>,
-      Same<
-        [Datum<number>] extends [GtOf<number | undefined>] ? true : false,
-        true
-      >,
-    ] = [true, true, true];
-    expect(takes).to.have.length(3);
-  });
+  type GtOf<T> = Parameters<ValueProxy<T>["gt"]>[0];
+  const _gtTakes: [
+    Same<[Datum<string>] extends [GtOf<number>] ? true : false, false>,
+    Same<[Datum<number>] extends [GtOf<number>] ? true : false, true>,
+    Same<
+      [Datum<number>] extends [GtOf<number | undefined>] ? true : false,
+      true
+    >,
+  ] = [true, true, true];
 
   it("Refuses a plain operand of a type no stage records", () => {
     type EqOf<T> = Parameters<ValueProxy<T>["eq"]>[0];
-    const takes: [
+    const _takes: [
       Same<[bigint] extends [EqOf<bigint>] ? true : false, false>,
       Same<[symbol] extends [EqOf<symbol>] ? true : false, false>,
       Same<[string] extends [EqOf<string>] ? true : false, true>,
     ] = [true, true, true];
     const age = row.key("age");
     expect(age.eq(age).build().at(-1)?.args).to.deep.equal([age]);
-    expect(takes).to.have.length(3);
   });
 });
 
@@ -174,8 +169,7 @@ describe("Mapped values", () => {
       bornAt: new Date(0),
       nested: { ages: [person.key("age")] },
     }));
-    const read: Same<typeof summaries, Stream<Read>> = true;
+    const _read: Same<typeof summaries, Stream<Read>> = true;
     expect(summaries.build().at(-1)?.stage).to.equal("map");
-    expect(read).to.equal(true);
   });
 });

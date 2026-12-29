@@ -185,14 +185,26 @@ export class ValueProxy<T> extends StagedObject {
   }
 
   /** @internal */
-  private withTimezone(timezone?: ValueProxyOrValue<string>) {
-    if (timezone) {
-      return this.stage(
-        ValueProxy<Date>,
-        QueryStage("date_with_timezone", undefined, timezone),
-      );
-    }
-    return this.cast<Date>();
+  private datePart(
+    stage:
+      | "date_tod"
+      | "date_year"
+      | "date_month"
+      | "date_day"
+      | "date_dow"
+      | "date_doy"
+      | "date_hours"
+      | "date_minutes"
+      | "date_seconds",
+    timezone?: ValueProxyOrValue<string>,
+  ) {
+    const base = timezone
+      ? this.stage(
+          ValueProxy<Date>,
+          QueryStage("date_with_timezone", undefined, timezone),
+        )
+      : this.cast<Date>();
+    return base.stage(ValueProxy<number>, QueryStage(stage, undefined));
   }
 
   /**
@@ -204,10 +216,7 @@ export class ValueProxy<T> extends StagedObject {
     this: Is<Date, T, this>,
     timezone?: ValueProxyOrValue<string>,
   ) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_tod", undefined),
-    );
+    return this.datePart("date_tod", timezone);
   }
 
   /**
@@ -216,10 +225,7 @@ export class ValueProxy<T> extends StagedObject {
    * @returns Year
    */
   public year(this: Is<Date, T, this>, timezone?: ValueProxyOrValue<string>) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_year", undefined),
-    );
+    return this.datePart("date_year", timezone);
   }
 
   /**
@@ -228,10 +234,7 @@ export class ValueProxy<T> extends StagedObject {
    * @returns Month
    */
   public month(this: Is<Date, T, this>, timezone?: ValueProxyOrValue<string>) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_month", undefined),
-    );
+    return this.datePart("date_month", timezone);
   }
 
   /**
@@ -240,10 +243,7 @@ export class ValueProxy<T> extends StagedObject {
    * @returns Day of the month
    */
   public day(this: Is<Date, T, this>, timezone?: ValueProxyOrValue<string>) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_day", undefined),
-    );
+    return this.datePart("date_day", timezone);
   }
 
   /**
@@ -255,10 +255,7 @@ export class ValueProxy<T> extends StagedObject {
     this: Is<Date, T, this>,
     timezone?: ValueProxyOrValue<string>,
   ) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_dow", undefined),
-    );
+    return this.datePart("date_dow", timezone);
   }
 
   /**
@@ -270,10 +267,7 @@ export class ValueProxy<T> extends StagedObject {
     this: Is<Date, T, this>,
     timezone?: ValueProxyOrValue<string>,
   ) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_doy", undefined),
-    );
+    return this.datePart("date_doy", timezone);
   }
 
   /**
@@ -282,10 +276,7 @@ export class ValueProxy<T> extends StagedObject {
    * @returns Hours
    */
   public hours(this: Is<Date, T, this>, timezone?: ValueProxyOrValue<string>) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_hours", undefined),
-    );
+    return this.datePart("date_hours", timezone);
   }
 
   /**
@@ -297,10 +288,7 @@ export class ValueProxy<T> extends StagedObject {
     this: Is<Date, T, this>,
     timezone?: ValueProxyOrValue<string>,
   ) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_minutes", undefined),
-    );
+    return this.datePart("date_minutes", timezone);
   }
 
   /**
@@ -312,10 +300,7 @@ export class ValueProxy<T> extends StagedObject {
     this: Is<Date, T, this>,
     timezone?: ValueProxyOrValue<string>,
   ) {
-    return this.withTimezone(timezone).stage(
-      ValueProxy<number>,
-      QueryStage("date_seconds", undefined),
-    );
+    return this.datePart("date_seconds", timezone);
   }
 
   /**

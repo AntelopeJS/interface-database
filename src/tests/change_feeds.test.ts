@@ -2,6 +2,8 @@ import { expect } from "chai";
 import { type Query, Schema } from "..";
 
 import { Vehicle, vehicles } from "./datasets/vehicles";
+import { InsertChecked } from "./helpers/insert-checked";
+import { SettlesWithin } from "./helpers/settles-within";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: Vehicle }>("test-change-feeds", {
@@ -67,13 +69,7 @@ describe("Change Streams on the default instance", function () {
 });
 
 async function InsertTest() {
-  const response = await table.insert(vehicles).run();
-  expect(response).to.be.an("array");
-
-  expect(response).to.have.lengthOf(vehicles.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(vehicles), vehicles.length);
 }
 
 const probe: Vehicle = {
@@ -128,17 +124,6 @@ async function UpdateProbe(target: VehicleTable): Promise<Prober> {
         IdOf(change) === id && change.newValue?.kilometers === written,
     };
   };
-}
-
-function SettlesWithin(pending: Promise<unknown>, ms: number) {
-  return new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), ms);
-    const settle = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    pending.then(settle, settle);
-  });
 }
 
 /**

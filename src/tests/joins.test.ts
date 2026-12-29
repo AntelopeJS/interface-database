@@ -68,7 +68,7 @@ async function InnerJoinOrdersWithUsers() {
     .run();
 
   expect(result).to.be.an("array");
-  expect(result).to.have.lengthOf(usersData.length);
+  expect(result).to.have.lengthOf(ordersData.length);
 
   result.forEach((doc) => {
     expect(doc).to.have.property("customerEmail");
@@ -104,7 +104,7 @@ async function InnerJoinOrdersWithProducts() {
     .run();
 
   expect(result).to.be.an("array");
-  expect(result).to.have.lengthOf(productsData.length);
+  expect(result).to.have.lengthOf(ordersData.length);
 
   result.forEach((doc) => {
     expect(doc).to.have.property("productSku");
@@ -138,10 +138,9 @@ async function LeftJoinOrdersWithUsers() {
 
   result.forEach((doc) => {
     expect(doc).to.have.property("customerEmail");
-    expect(doc).to.have.property("customer");
-    if (doc.customer) {
-      expect(doc.customerEmail).to.equal(doc.customer.email);
-    }
+    expect(doc.customer).to.be.an("object");
+    expect(doc.customer?.email).to.equal(doc.customerEmail);
+    expect(doc.customer?.age).to.be.a("number");
   });
 }
 

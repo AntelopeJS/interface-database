@@ -57,8 +57,7 @@ async function ListExcludesDefault() {
     .insert([vehicle("Default", 1)])
     .run();
   const ids = await schema.listInstances().run();
-  expect(ids).to.not.include(undefined);
-  expect(ids).to.not.include("");
+  expect(ids).to.have.members(["alpha", "beta"]);
 }
 
 async function DestroyRemoves() {

@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { Vehicle, vehicles } from "./datasets/vehicles";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 
@@ -35,12 +36,7 @@ describe("Between Operations", () => {
 });
 
 async function InsertTestData() {
-  const response = await table.insert(vehicles).run();
-  expect(response).to.be.an("array");
-  expect(response).to.have.lengthOf(vehicles.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
+  await InsertChecked(table.insert(vehicles), vehicles.length);
 }
 
 async function BetweenInclusiveExclusive() {

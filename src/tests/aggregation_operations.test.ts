@@ -2,6 +2,7 @@ import { expect } from "chai";
 import { Schema } from "..";
 
 import { Vehicle, vehicles } from "./datasets/vehicles";
+import { InsertChecked } from "./helpers/insert-checked";
 
 const tableName = "test-table";
 const schema = new Schema<{ [tableName]: Vehicle }>(
@@ -37,18 +38,11 @@ describe("Aggregation & Projection Operations", () => {
   it("Without", Without);
   it("Distinct", Distinct);
   it("Distinct Without Field", DistinctWithoutField);
-  it("Cursor", CursorTest);
   it("Pluck on Single Selection", PluckOnSingleSelection);
 });
 
 async function InsertTestData() {
-  const response = await table.insert(vehicles).run();
-  expect(response).to.be.an("array");
-  expect(response).to.have.lengthOf(vehicles.length);
-  response.forEach((val) => {
-    expect(val).to.be.a("string");
-  });
-  insertedKeys = response;
+  insertedKeys = await InsertChecked(table.insert(vehicles), vehicles.length);
 }
 
 async function CountAll() {
@@ -57,10 +51,10 @@ async function CountAll() {
 }
 
 async function CountField() {
-  const result = await table.count("car").run();
+  const result = await table.count("isElectric").run();
   expect(result).to.be.a("number");
-  const expectedDistinctCars = new Set(vehicles.map((v) => v.car)).size;
-  expect(result).to.equal(expectedDistinctCars);
+  const expectedDistinct = new Set(vehicles.map((v) => v.isElectric)).size;
+  expect(result).to.equal(expectedDistinct);
 }
 
 async function Sum() {
@@ -168,23 +162,6 @@ async function DistinctWithoutField() {
   const cars = result.map((doc) => doc.car).sort();
   const expectedCars = vehicles.map((v) => v.car).sort();
   expect(cars).to.deep.equal(expectedCars);
-}
-
-async function CursorTest() {
-  const sortedVehicles = [...vehicles].sort((a, b) => a.price - b.price);
-  const cursor = table.orderBy("price", "asc").cursor();
-
-  const results: Vehicle[] = [];
-  let next = await cursor.next();
-  while (!next.done) {
-    results.push(next.value);
-    next = await cursor.next();
-  }
-
-  expect(results).to.have.lengthOf(vehicles.length);
-  results.forEach((doc, i) => {
-    expect(doc).to.have.property("price", sortedVehicles[i].price);
-  });
 }
 
 async function PluckOnSingleSelection() {

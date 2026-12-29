@@ -18,8 +18,8 @@ importers:
         specifier: ~0.5.1
         version: 0.5.6
       '@antelopejs/mongodb':
-        specifier: ~1.10.0
-        version: 1.10.0(socks@2.8.7)
+        specifier: ~1.11.0
+        version: 1.11.0(socks@2.8.7)
       '@antelopejs/tooling-configs':
         specifier: ~0.13.0
         version: 0.13.0(eslint-plugin-perfectionist@5.14.0(eslint@10.10.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.48.0)(oxfmt@0.84.0)(oxlint@1.99.0(oxlint-tsgolint@7.0.2008))
@@ -94,16 +94,18 @@ packages:
     resolution: {integrity: sha512-8AENwEI6bNuakjwOBZ/kPtE5DV5moPs7LXiencNY/UKnhi0ZPWQIlSUHfc4phNVHIA+4uH5R1FVPIcS7uf0rJg==}
     engines: {node: '>=24'}
 
-  '@antelopejs/interface-database-catalog@0.1.2':
-    resolution: {integrity: sha512-XQEX7YQfmSH4PxCyD/5kTWkHJVXg8YHgRTs9sskqmHDo+HmoAnA85PkWhTFI/UNatrH6Rf6/JichrjmTEAfoYw==}
+  '@antelopejs/interface-database-catalog@0.2.0':
+    resolution: {integrity: sha512-oEmCVfjDhlXAZPBtCPeb2lMgdgTvTCTFNkw00BaPya+puNICGAXsip7bp3vd5Aewr6YMjFKHXsEeOIvJhrPW5A==}
+    engines: {node: '>=24'}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.0
 
-  '@antelopejs/interface-mongodb@0.0.9':
-    resolution: {integrity: sha512-jbf0JcVmnXI3ZACtcPXa4gvheQ5QwE7EobXKoPyO96ZUdlhtC6w0Mw87e15n0beZaSdluNPW8K63Btiyqcr9Fw==}
+  '@antelopejs/interface-mongodb@0.1.0':
+    resolution: {integrity: sha512-RXOa9YRW/TLRpMv30qbyDcBLIVqOsbB6gencaJk2z3H0cASjXxKNKPXCaDucWIjy4YjH7H5JO1L2OhLVcKnOeQ==}
+    engines: {node: '>=24'}
 
-  '@antelopejs/mongodb@1.10.0':
-    resolution: {integrity: sha512-IwkvGxgwWg8mhdpgkacAQczbY79B+DrBe8Ve3w0y4wsyg4pcZi+IvF82ZmK/670rweTKac3sfAa5NEYi+e2mLg==}
+  '@antelopejs/mongodb@1.11.0':
+    resolution: {integrity: sha512-Cv4vMA8ldbZ4xROouGqchcW8ZmFokPqiYxbCdsi4EGlcZGUff0LRf18jWstdWzL9qlyA3Z7zytEBRj9Z6Fq71g==}
     engines: {node: '>=24'}
 
   '@antelopejs/tooling-configs@0.13.0':
@@ -2749,11 +2751,11 @@ snapshots:
     dependencies:
       reflect-metadata: 0.2.2
 
-  '@antelopejs/interface-database-catalog@0.1.2(@antelopejs/interface-core@0.5.6)':
+  '@antelopejs/interface-database-catalog@0.2.0(@antelopejs/interface-core@0.5.6)':
     dependencies:
       '@antelopejs/interface-core': 0.5.6
 
-  '@antelopejs/interface-mongodb@0.0.9(socks@2.8.7)':
+  '@antelopejs/interface-mongodb@0.1.0(socks@2.8.7)':
     dependencies:
       mongodb: 7.10.1(socks@2.8.7)
     transitivePeerDependencies:
@@ -2766,11 +2768,11 @@ snapshots:
       - socks
     optional: true
 
-  '@antelopejs/mongodb@1.10.0(socks@2.8.7)':
+  '@antelopejs/mongodb@1.11.0(socks@2.8.7)':
     dependencies:
       '@antelopejs/interface-core': 0.5.6
       '@antelopejs/interface-database': 'link:'
-      '@antelopejs/interface-database-catalog': 0.1.2(@antelopejs/interface-core@0.5.6)
+      '@antelopejs/interface-database-catalog': 0.2.0(@antelopejs/interface-core@0.5.6)
       chai: 4.5.0
       mongodb: 7.10.1(socks@2.8.7)
       mongodb-connection-string-url: 7.0.3
@@ -2778,7 +2780,7 @@ snapshots:
       reflect-metadata: 0.2.2
       uuid: 11.1.1
     optionalDependencies:
-      '@antelopejs/interface-mongodb': 0.0.9(socks@2.8.7)
+      '@antelopejs/interface-mongodb': 0.1.0(socks@2.8.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
       - '@mongodb-js/zstd'

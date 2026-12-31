@@ -95,7 +95,7 @@ The package declares this `@antelopejs/*` peer dependency:
 
 | Package                      | Supported | Tested with |
 | ---------------------------- | --------- | ----------- |
-| `@antelopejs/interface-core` | `~0.5.1`  | `0.5.6`     |
+| `@antelopejs/interface-core` | `~0.5.1`  | `0.5.8`     |
 
 <!-- antelopejs-docs-compat:end -->
 
